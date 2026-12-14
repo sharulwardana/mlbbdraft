@@ -48,7 +48,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={`dark ${inter.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-dvh bg-transparent text-foreground font-sans selection:bg-role-gold/30 selection:text-white flex flex-col">
+      <body className="min-h-dvh bg-background text-foreground font-sans selection:bg-role-gold/30 selection:text-white flex flex-col">
         <TooltipProvider delay={180}>
           <Navbar />
 
