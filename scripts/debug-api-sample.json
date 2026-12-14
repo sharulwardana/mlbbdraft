@@ -1,0 +1,764 @@
+{
+  "detailSample": {
+    "_id": "6a229b4a7c9aed93ba5ac04b",
+    "caption": "133彼良良",
+    "configId": 144237,
+    "createdAt": 1780652874789,
+    "createdUser": "keiralin",
+    "data": {
+      "_object": 2667538,
+      "head": "https://akmweb.youngjoygame.com/web/gms/image/425a83af97169190c173587764c42650.jpg",
+      "head_big": "https://akmweb.youngjoygame.com/web/gms/image/f156378413102969d6682fe940755d70.jpg",
+      "hero": {
+        "_createdAt": 1769674502838,
+        "_id": "697b1706b57c116ffd8a05e1",
+        "_updatedAt": 1796625665125,
+        "data": {
+          "abilityshow": [
+            "40",
+            "70",
+            "40",
+            "60"
+          ],
+          "difficulty": "60",
+          "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_71224844b111f09367df00e4f9b97753.png",
+          "heroid": 133,
+          "heroskilllist": [
+            {
+              "skilllist": [
+                {
+                  "skillcd&cost": "",
+                  "skilldesc": "Hirara hanya memiliki dua skill, yang mewakili dua senjatanya: <font color=\"a6aafb\">Meisen-e</font> dan <font color=\"a6aafb\">Kaerazu</font>. Seret satu skill ke skill lainnya untuk melancarkan skill kombo.\n\nHirara memiliki 2 Energy <font color=\"a6aafb\">Crimson / Death</font>. Mengeluarkan skill kombo akan mengonsumsi 1 Energy <font color=\"a6aafb\">Crimson / Death</font>. Waktu pemulihan Energy sama dengan cooldown <font color=\"a6aafb\">Meisen-e</font>. Mengonsumsi Energy akan menghentikan proses pemulihannya.\n\nHirara hanya memberikan 30 (+4*Level Hero)% damage ke minion.",
+                  "skillicon": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_08027b326d3c236be35e6d82a6b7dbf2.png",
+                  "skillid": 13380,
+                  "skillname": "Twin Fans: Ukifune",
+                  "skilltag": [
+                    {
+                      "tagid": 62,
+                      "tagname": "Buff",
+                      "tagrgb": "79,156,184"
+                    }
+                  ],
+                  "skillvideo": ""
+                },
+                {
+                  "skillcd&cost": "CD: 10",
+                  "skilldesc": "Hirara menunggangi ombak menggunakan <font color=\"a6aafb\">Meisen-e</font>, menerjang hingga dua kali ke arah <font color=\"a6aafb\">joystick</font> (terjangan pertama mengarah ke arah yang dia tuju). Dia memberikan 150<font color=\"fba51f\"> (+0.5 Physical Attack Tambahan)</font> <font color=\"fb1f1f\">Physical Damage</font> ke lawan yang terkena.",
+                  "skillicon": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_e474b986578e520c42bef6d49e5509cb.png",
+                  "skillid": 13320,
+                  "skillname": "Meisen-e",
+                  "skilltag": [
+                    {
+                      "tagid": 81,
+                      "tagname": "Blink",
+                      "tagrgb": "162,105,198"
+                    }
+                  ],
+                  "skillvideo": ""
+                },
+                {
+                  "skillcd&cost": "CD: 5",
+                  "skilldesc": "Hirara menggunakan <font color=\"a6aafb\">Kaerazu</font> untuk melancarkan <font color=\"a6aafb\">Crimson Maple</font>, memberikan 165<font color=\"fba51f\"> (+0.42 Physical Attack Tambahan)</font> <font color=\"fb1f1f\">Physical Damage</font> ke lawan di area.\n\nSetelah jeda singkat, dia memberikan damage lagi di lokasi target sebesar 2 kali lipat damage <font color=\"a6aafb\">Crimson Maple</font> awal.",
+                  "skillicon": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_14b0cce85253b33fb3d1bd1e21a09d9f.png",
+                  "skillid": 13310,
+                  "skillname": "Kaerazu",
+                  "skilltag": [
+                    {
+                      "tagid": 32,
+                      "tagname": "Area Efek",
+                      "tagrgb": "199,121,85"
+                    }
+                  ],
+                  "skillvideo": ""
+                }
+              ],
+              "skilllistid": "1331"
+            },
+            {
+              "skilllist": [
+                {
+                  "skillcd&cost": "",
+                  "skilldesc": "Hirara hanya memiliki dua skill, yang mewakili dua senjatanya: <font color=\"a6aafb\">Meisen-e</font> dan <font color=\"a6aafb\">Kaerazu</font>. Seret satu skill ke skill lainnya untuk melancarkan skill kombo.\n\nHirara memiliki 2 Energy <font color=\"a6aafb\">Crimson / Death</font>. Mengeluarkan skill kombo akan mengonsumsi 1 Energy <font color=\"a6aafb\">Crimson / Death</font>. Waktu pemulihan Energy sama dengan cooldown <font color=\"a6aafb\">Meisen-e</font>. Mengonsumsi Energy akan menghentikan proses pemulihannya.\n\nHirara hanya memberikan 30 (+4*Level Hero)% damage ke minion.",
+                  "skillicon": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_08027b326d3c236be35e6d82a6b7dbf2.png",
+                  "skillid": 13380,
+                  "skillname": "Twin Fans: Ukifune",
+                  "skilltag": [
+                    {
+                      "tagid": 62,
+                      "tagname": "Buff",
+                      "tagrgb": "79,156,184"
+                    }
+                  ],
+                  "skillvideo": ""
+                },
+                {
+                  "skillcd&cost": "",
+                  "skilldesc": "Hirara memperkuat <font color=\"a6aafb\">Kaerazu</font> dengan kekuatan <font color=\"a6aafb\">Meisen-e</font> untuk mengeluarkan skill kombo.\nDia menjadi tidak bisa ditargetkan dan terkena immobilize hingga 1 detik.\nSetelah 0.6 detik, dia memberikan 3 kali lipat damage <font color=\"a6aafb\">Crimson Maple</font>, lalu bisa melancarkan <font color=\"a6aafb\">terjangan arah joystick</font> kedua dari <font color=\"a6aafb\">Meisen-e</font> untuk mengakhiri mode ini lebih awal.",
+                  "skillicon": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_1f6a0ce72a450b74c732bcb3a7a8d686.png",
+                  "skillid": 13391,
+                  "skillname": "Falling Maple",
+                  "skilltag": [
+                    {
+                      "tagid": 31,
+                      "tagname": "Burst Damage",
+                      "tagrgb": "199,121,85"
+                    },
+                    {
+                      "tagid": 41,
+                      "tagname": "Invincible",
+                      "tagrgb": "177,157,96"
+                    }
+                  ],
+                  "skillvideo": ""
+                },
+                {
+                  "skillcd&cost": "",
+                  "skilldesc": "Hirara memperkuat <font color=\"a6aafb\">Meisen-e</font> dengan kekuatan <font color=\"a6aafb\">Kaerazu</font> untuk mengeluarkan skill kombo.\nSetelah melancarkan <font color=\"a6aafb\">terjangan</font> pertama dari <font color=\"a6aafb\">Meisen-e</font>, dia berputar, memberikan 2.5 kali lipat damage <font color=\"a6aafb\">Crimson Maple</font> dan menyebabkan immobilize ke lawan selama 0.8 detik.",
+                  "skillicon": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_91ebdff8ef41201f5aec33240ea632f8.png",
+                  "skillid": 13390,
+                  "skillname": "Infernal Torrent",
+                  "skilltag": [
+                    {
+                      "tagid": 21,
+                      "tagname": "CC",
+                      "tagrgb": "205,93,109"
+                    },
+                    {
+                      "tagid": 32,
+                      "tagname": "Area Efek",
+                      "tagrgb": "199,121,85"
+                    }
+                  ],
+                  "skillvideo": ""
+                }
+              ],
+              "skilllistid": "1332"
+            }
+          ],
+          "heroskin": null,
+          "name": "Hirara",
+          "painting": "",
+          "recommendlevel": [
+            "2",
+            "1",
+            "0",
+            "0",
+            "2/1"
+          ],
+          "recommendlevellabel": "2-1-0-0-2/1",
+          "recommendmasterplan": [],
+          "roadsort": [
+            {
+              "_id": "668541caaa8e7f6ec4703d8a",
+              "caption": "打野",
+              "configId": 144237,
+              "createdAt": 1720009162509,
+              "createdUser": "nickjin",
+              "data": {
+                "_object": 2732073,
+                "road_sort_icon": "https://akmweb.youngjoygame.com/web/gms/image/de611167c7310681135f0b4198137bfa.svg",
+                "road_sort_id": "4",
+                "road_sort_title": "Jungle"
+              },
+              "dynamic": null,
+              "id": 2732080,
+              "linkId": [
+                2732073
+              ],
+              "sort": 0,
+              "updatedAt": 1723022951463,
+              "updatedUser": "nickjin"
+            },
+            ""
+          ],
+          "roadsorticon1": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_741d46ff696f02305139a2d817e67e75.png",
+          "roadsorticon2": "",
+          "roadsortlabel": [
+            "Jungle",
+            ""
+          ],
+          "smallmap": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_ec67aa6f87226cceb794b3786d14c902.png",
+          "sorticon1": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_933dce3f6078bc4eeaa97caaaa81875f.png",
+          "sorticon2": "",
+          "sortid": [
+            {
+              "_id": "6698bffd613093b976b4a970",
+              "caption": "3刺客",
+              "configId": 144237,
+              "createdAt": 1721286653803,
+              "createdUser": "nickjin",
+              "data": {
+                "_object": 2740651,
+                "sort_icon": "https://akmweb.youngjoygame.com/web/gms/image/d0b8b65a47fc43dc7bb2bac447072fd2.png",
+                "sort_id": "3",
+                "sort_title": "assassin"
+              },
+              "dynamic": null,
+              "id": 2740661,
+              "linkId": [
+                2740651
+              ],
+              "sort": 0,
+              "updatedAt": 1723023131050,
+              "updatedUser": "nickjin"
+            },
+            ""
+          ],
+          "sortlabel": [
+            "Assassin",
+            ""
+          ],
+          "speciality": [
+            "Chase",
+            "Finisher"
+          ],
+          "squarehead": "",
+          "squareheadbig": "",
+          "story": "Seorang ninja geisha dari Scarlet Shadow, bersenjatakan kipas ganda yang berhiaskan daun mapel merah tua serta meisen. Dalam pikirnya yang telah terpelintir, kematian adalah keselamatan sejati.",
+          "tale": ""
+        },
+        "id": 102818,
+        "sourceId": 2756563
+      },
+      "hero_id": 133,
+      "painting": "https://akmweb.youngjoygame.com/web/gms/image/e2c9c365b95a4de69fa98b2ce9712588.webp",
+      "relation": {
+        "assist": {
+          "desc": "Hirara memiliki damage yang tinggi di early hingga mid game, tetapi jeda pada skill-nya membuat serangannya menjadi kurang konsisten. Hirara sangat cocok dipasangkan dengan hero early game yang kuat dan memiliki CC, seperti Angela dan Minotaur, sehingga Hirara bisa mudah unggul di early game.",
+          "target_hero": [
+            {
+              "data": {
+                "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_c7e0183956b2c2fd6d3fa0b18fe46917.png"
+              }
+            },
+            {
+              "data": {
+                "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_3ecd2c0843df7ec85044dafff6bf4553.png"
+              }
+            }
+          ],
+          "target_hero_id": [
+            55,
+            19
+          ]
+        },
+        "strong": {
+          "desc": "Mobilitas Hirara yang tinggi membuatnya bisa menerobos barisan belakang lawan dengan mudah, sehingga efektif melawan hero empuk tanpa perlindungan diri, seperti Ixia dan Pharsa. Efek tidak dapat ditargetkan dari Kombo Skill 2 + 1 bagus untuk menghadapi skill berjeda yang memberikan damage tinggi, memberikannya keunggulan saat menghadapi hero seperti Yin dan Gusion.",
+          "target_hero": [
+            {
+              "data": {
+                "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_10151d43910e62f7aa9ce08df481a20f.png"
+              }
+            },
+            {
+              "data": {
+                "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_f070d82521ecd2e14d4ef3f25880830a.png"
+              }
+            },
+            {
+              "data": {
+                "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_ee1c12c84f49514a30e405fb5c617796.png"
+              }
+            },
+            {
+              "data": {
+                "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_c6cd232de60da5372a7101a203e56554.png"
+              }
+            }
+          ],
+          "target_hero_id": [
+            52,
+            121,
+            113,
+            56
+          ]
+        },
+        "weak": {
+          "desc": "Meskipun Hirara adalah hero yang cepat dan lincah, dia juga cukup rentan. Saat melawan Assassin burst dengan skill terarah, seperti Saber dan Natalia, cukup sulit untuk memprediksi serangan mereka dan menggunakan Kombo Skill 2 + 1 tepat waktu. Jika tertangkap, Hirara akan langsung tereliminasi.",
+          "target_hero": [
+            {
+              "data": {
+                "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_6bbfac806f29d29f17fea9e98d2d2fee.png"
+              }
+            },
+            {
+              "data": {
+                "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_fbb5065b6ff174d1a20ccf5b7f523514.png"
+              }
+            }
+          ],
+          "target_hero_id": [
+            3,
+            24
+          ]
+        }
+      }
+    },
+    "dynamic": null,
+    "id": 3309114,
+    "linkId": [
+      2667538
+    ],
+    "sort": 0,
+    "updatedAt": 1781256202596,
+    "updatedUser": "v_zhu"
+  },
+  "glorySample": {
+    "_createdAt": 1781804101334,
+    "_id": "6a342c45a83c31eec5e3436d",
+    "_updatedAt": 1797099065391,
+    "data": {
+      "bigrank": "9",
+      "camp_type": "0",
+      "main_hero": {
+        "data": {
+          "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_71224844b111f09367df00e4f9b97753.png",
+          "name": "Hirara"
+        }
+      },
+      "main_hero_appearance_rate": 0.007698,
+      "main_hero_ban_rate": 0.827596,
+      "main_hero_channel": {
+        "id": 3309114
+      },
+      "main_hero_win_rate": 0.499586,
+      "main_heroid": 133,
+      "match_type": "0",
+      "sub_hero": [
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_474cea36a4bfdc7bf7d94530853a99b2.png"
+            }
+          },
+          "hero_appearance_rate": 0.00085,
+          "hero_channel": {
+            "id": 2678756
+          },
+          "hero_index": 1,
+          "hero_win_rate": 0.539344,
+          "heroid": 20,
+          "increase_win_rate": 0.047755,
+          "min_win_rate10_12": 0.495327,
+          "min_win_rate12_14": 0.535316,
+          "min_win_rate14_16": 0.524476,
+          "min_win_rate16_18": 0.442424,
+          "min_win_rate18_20": 0.5,
+          "min_win_rate20": 0.487179,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.75,
+          "min_win_rate8_10": 0.611111
+        },
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_86c9f91f530727db6498f920d19180d1.png"
+            }
+          },
+          "hero_appearance_rate": 0.00737,
+          "hero_channel": {
+            "id": 2678764
+          },
+          "hero_index": 2,
+          "hero_win_rate": 0.48177,
+          "heroid": 28,
+          "increase_win_rate": 0.030777,
+          "min_win_rate10_12": 0.603839,
+          "min_win_rate12_14": 0.572458,
+          "min_win_rate14_16": 0.525448,
+          "min_win_rate16_18": 0.506234,
+          "min_win_rate18_20": 0.510252,
+          "min_win_rate20": 0.509913,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.828571,
+          "min_win_rate8_10": 0.718644
+        },
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_d2d28d2fcb060726fa27553920ca1a33.png"
+            }
+          },
+          "hero_appearance_rate": 0.003635,
+          "hero_channel": {
+            "id": 2678805
+          },
+          "hero_index": 3,
+          "hero_win_rate": 0.49342,
+          "heroid": 69,
+          "increase_win_rate": 0.028047,
+          "min_win_rate10_12": 0.600636,
+          "min_win_rate12_14": 0.552782,
+          "min_win_rate14_16": 0.519774,
+          "min_win_rate16_18": 0.484716,
+          "min_win_rate18_20": 0.490909,
+          "min_win_rate20": 0.51153,
+          "min_win_rate6": 1,
+          "min_win_rate6_8": 0.714286,
+          "min_win_rate8_10": 0.709402
+        },
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_f49394186dc0e55d545da8377be83280.png"
+            }
+          },
+          "hero_appearance_rate": 0.009349,
+          "hero_channel": {
+            "id": 2678744
+          },
+          "hero_index": 4,
+          "hero_win_rate": 0.494353,
+          "heroid": 8,
+          "increase_win_rate": 0.027453,
+          "min_win_rate10_12": 0.644172,
+          "min_win_rate12_14": 0.560402,
+          "min_win_rate14_16": 0.509574,
+          "min_win_rate16_18": 0.480497,
+          "min_win_rate18_20": 0.452819,
+          "min_win_rate20": 0.44342,
+          "min_win_rate6": 1,
+          "min_win_rate6_8": 0.72093,
+          "min_win_rate8_10": 0.709756
+        },
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_f37281ad588cf152cfafdd662f7edc9b.png"
+            }
+          },
+          "hero_appearance_rate": 0.003028,
+          "hero_channel": {
+            "id": 2678830
+          },
+          "hero_index": 5,
+          "hero_win_rate": 0.512659,
+          "heroid": 94,
+          "increase_win_rate": 0.026755,
+          "min_win_rate10_12": 0.518234,
+          "min_win_rate12_14": 0.507405,
+          "min_win_rate14_16": 0.559148,
+          "min_win_rate16_18": 0.506702,
+          "min_win_rate18_20": 0.463822,
+          "min_win_rate20": 0.468705,
+          "min_win_rate6": 1,
+          "min_win_rate6_8": 0.628571,
+          "min_win_rate8_10": 0.529412
+        }
+      ],
+      "sub_hero_last": [
+        {
+          "hero_appearance_rate": 0.011553,
+          "hero_index": 1,
+          "hero_win_rate": 0.550373,
+          "heroid": 12,
+          "increase_win_rate": -0.028313,
+          "min_win_rate10_12": 0.432699,
+          "min_win_rate12_14": 0.416173,
+          "min_win_rate14_16": 0.42372,
+          "min_win_rate16_18": 0.411513,
+          "min_win_rate18_20": 0.426655,
+          "min_win_rate20": 0.424336,
+          "min_win_rate6": 0.25,
+          "min_win_rate6_8": 0.382514,
+          "min_win_rate8_10": 0.383661
+        },
+        {
+          "hero_appearance_rate": 0.002931,
+          "hero_index": 2,
+          "hero_win_rate": 0.486234,
+          "heroid": 106,
+          "increase_win_rate": -0.026385,
+          "min_win_rate10_12": 0.496959,
+          "min_win_rate12_14": 0.487685,
+          "min_win_rate14_16": 0.458417,
+          "min_win_rate16_18": 0.491249,
+          "min_win_rate18_20": 0.526718,
+          "min_win_rate20": 0.475467,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.615385,
+          "min_win_rate8_10": 0.532934
+        },
+        {
+          "hero_appearance_rate": 0.002654,
+          "hero_index": 3,
+          "hero_win_rate": 0.560096,
+          "heroid": 48,
+          "increase_win_rate": -0.025395,
+          "min_win_rate10_12": 0.378109,
+          "min_win_rate12_14": 0.419614,
+          "min_win_rate14_16": 0.433219,
+          "min_win_rate16_18": 0.467903,
+          "min_win_rate18_20": 0.442797,
+          "min_win_rate20": 0.446103,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.311475,
+          "min_win_rate8_10": 0.223938
+        },
+        {
+          "hero_appearance_rate": 0.000715,
+          "hero_index": 4,
+          "hero_win_rate": 0.508148,
+          "heroid": 101,
+          "increase_win_rate": -0.02487,
+          "min_win_rate10_12": 0.488722,
+          "min_win_rate12_14": 0.430921,
+          "min_win_rate14_16": 0.477099,
+          "min_win_rate16_18": 0.497076,
+          "min_win_rate18_20": 0.524272,
+          "min_win_rate20": 0.476471,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.214286,
+          "min_win_rate8_10": 0.345455
+        },
+        {
+          "hero_appearance_rate": 0.001639,
+          "hero_index": 5,
+          "hero_win_rate": 0.438231,
+          "heroid": 110,
+          "increase_win_rate": -0.01902,
+          "min_win_rate10_12": 0.513514,
+          "min_win_rate12_14": 0.543885,
+          "min_win_rate14_16": 0.519941,
+          "min_win_rate16_18": 0.561576,
+          "min_win_rate18_20": 0.57508,
+          "min_win_rate20": 0.572327,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.625,
+          "min_win_rate8_10": 0.575758
+        }
+      ]
+    },
+    "id": 105818,
+    "sourceId": 2756567
+  },
+  "synergySample": {
+    "_createdAt": 1781804101334,
+    "_id": "6a342c46a83c31eec5e34373",
+    "_updatedAt": 1797099065391,
+    "data": {
+      "bigrank": "9",
+      "camp_type": "1",
+      "main_hero": {
+        "data": {
+          "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_71224844b111f09367df00e4f9b97753.png",
+          "name": "Hirara"
+        }
+      },
+      "main_hero_appearance_rate": 0.007698,
+      "main_hero_ban_rate": 0.827596,
+      "main_hero_channel": {
+        "id": 3309114
+      },
+      "main_hero_win_rate": 0.499586,
+      "main_heroid": 133,
+      "match_type": "1",
+      "sub_hero": [
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_c7e0183956b2c2fd6d3fa0b18fe46917.png"
+            }
+          },
+          "hero_appearance_rate": 0.019165,
+          "hero_channel": {
+            "id": 2678791
+          },
+          "hero_index": 1,
+          "hero_win_rate": 0.494337,
+          "heroid": 55,
+          "increase_win_rate": 0.026606,
+          "min_win_rate10_12": 0.499625,
+          "min_win_rate12_14": 0.546471,
+          "min_win_rate14_16": 0.545181,
+          "min_win_rate16_18": 0.522493,
+          "min_win_rate18_20": 0.517718,
+          "min_win_rate20": 0.485733,
+          "min_win_rate6": 0.333333,
+          "min_win_rate6_8": 0.442308,
+          "min_win_rate8_10": 0.396046
+        },
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_df9a6990b1946d045e4d3a46c90725cf.png"
+            }
+          },
+          "hero_appearance_rate": 0.003483,
+          "hero_channel": {
+            "id": 2667596
+          },
+          "hero_index": 2,
+          "hero_win_rate": 0.457461,
+          "heroid": 2,
+          "increase_win_rate": 0.016721,
+          "min_win_rate10_12": 0.462151,
+          "min_win_rate12_14": 0.463991,
+          "min_win_rate14_16": 0.477593,
+          "min_win_rate16_18": 0.48723,
+          "min_win_rate18_20": 0.475275,
+          "min_win_rate20": 0.489247,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.384615,
+          "min_win_rate8_10": 0.41791
+        },
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_28036c4584c914c5aad4d2feeafb2452.png"
+            }
+          },
+          "hero_appearance_rate": 0.004077,
+          "hero_channel": {
+            "id": 2678773
+          },
+          "hero_index": 3,
+          "hero_win_rate": 0.471207,
+          "heroid": 37,
+          "increase_win_rate": 0.014652,
+          "min_win_rate10_12": 0.502817,
+          "min_win_rate12_14": 0.498359,
+          "min_win_rate14_16": 0.487493,
+          "min_win_rate16_18": 0.461993,
+          "min_win_rate18_20": 0.468677,
+          "min_win_rate20": 0.480216,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.525,
+          "min_win_rate8_10": 0.45641
+        },
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_5a57b91e4914cf071a3849e352e530a5.png"
+            }
+          },
+          "hero_appearance_rate": 0.012794,
+          "hero_channel": {
+            "id": 2678848
+          },
+          "hero_index": 4,
+          "hero_win_rate": 0.543083,
+          "heroid": 112,
+          "increase_win_rate": 0.011986,
+          "min_win_rate10_12": 0.618103,
+          "min_win_rate12_14": 0.564441,
+          "min_win_rate14_16": 0.535858,
+          "min_win_rate16_18": 0.517572,
+          "min_win_rate18_20": 0.501488,
+          "min_win_rate20": 0.47561,
+          "min_win_rate6": 0.571429,
+          "min_win_rate6_8": 0.666667,
+          "min_win_rate8_10": 0.658889
+        },
+        {
+          "hero": {
+            "data": {
+              "head": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1235_1/100_2e15a0a506aaecd9b3de40a8cc9f7ec7.png"
+            }
+          },
+          "hero_appearance_rate": 0.002753,
+          "hero_channel": {
+            "id": 2678795
+          },
+          "hero_index": 5,
+          "hero_win_rate": 0.490099,
+          "heroid": 59,
+          "increase_win_rate": 0.011699,
+          "min_win_rate10_12": 0.534513,
+          "min_win_rate12_14": 0.513495,
+          "min_win_rate14_16": 0.503432,
+          "min_win_rate16_18": 0.491844,
+          "min_win_rate18_20": 0.474545,
+          "min_win_rate20": 0.45582,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.441176,
+          "min_win_rate8_10": 0.496894
+        }
+      ],
+      "sub_hero_last": [
+        {
+          "hero_appearance_rate": 0.003635,
+          "hero_index": 1,
+          "hero_win_rate": 0.49342,
+          "heroid": 69,
+          "increase_win_rate": -0.139193,
+          "min_win_rate10_12": 0.213483,
+          "min_win_rate12_14": 0.325843,
+          "min_win_rate14_16": 0.372549,
+          "min_win_rate16_18": 0.320755,
+          "min_win_rate18_20": 0.489796,
+          "min_win_rate20": 0.5,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0,
+          "min_win_rate8_10": 0.3
+        },
+        {
+          "hero_appearance_rate": 0.008139,
+          "hero_index": 2,
+          "hero_win_rate": 0.479913,
+          "heroid": 21,
+          "increase_win_rate": -0.087956,
+          "min_win_rate10_12": 0.404255,
+          "min_win_rate12_14": 0.391304,
+          "min_win_rate14_16": 0.330769,
+          "min_win_rate16_18": 0.441176,
+          "min_win_rate18_20": 0.446429,
+          "min_win_rate20": 0.416667,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0,
+          "min_win_rate8_10": 0.222222
+        },
+        {
+          "hero_appearance_rate": 0.00768,
+          "hero_index": 3,
+          "hero_win_rate": 0.426241,
+          "heroid": 17,
+          "increase_win_rate": -0.087278,
+          "min_win_rate10_12": 0.251613,
+          "min_win_rate12_14": 0.268293,
+          "min_win_rate14_16": 0.331633,
+          "min_win_rate16_18": 0.448,
+          "min_win_rate18_20": 0.37234,
+          "min_win_rate20": 0.414474,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.6,
+          "min_win_rate8_10": 0.32
+        },
+        {
+          "hero_appearance_rate": 0.009384,
+          "hero_index": 4,
+          "hero_win_rate": 0.536372,
+          "heroid": 3,
+          "increase_win_rate": -0.086775,
+          "min_win_rate10_12": 0.385519,
+          "min_win_rate12_14": 0.439944,
+          "min_win_rate14_16": 0.44351,
+          "min_win_rate16_18": 0.455535,
+          "min_win_rate18_20": 0.475124,
+          "min_win_rate20": 0.498355,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.533333,
+          "min_win_rate8_10": 0.422222
+        },
+        {
+          "hero_appearance_rate": 0.00648,
+          "hero_index": 5,
+          "hero_win_rate": 0.49095,
+          "heroid": 109,
+          "increase_win_rate": -0.081991,
+          "min_win_rate10_12": 0.385185,
+          "min_win_rate12_14": 0.375758,
+          "min_win_rate14_16": 0.411429,
+          "min_win_rate16_18": 0.377778,
+          "min_win_rate18_20": 0.493671,
+          "min_win_rate20": 0.433333,
+          "min_win_rate6": 0,
+          "min_win_rate6_8": 0.333333,
+          "min_win_rate8_10": 0.666667
+        }
+      ]
+    },
+    "id": 105824,
+    "sourceId": 2756567
+  }
+}

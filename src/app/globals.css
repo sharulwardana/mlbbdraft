@@ -1,26 +1,185 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:is(.dark *));
+
+/* Breakpoint 7 layar: Mobile S (default 320px) hingga 4K (2560px) */
+@theme {
+  --breakpoint-xs: 23.4375rem; /* 375px - Mobile M */
+  --breakpoint-ml: 26.5625rem; /* 425px - Mobile L */
+  --breakpoint-md: 48rem; /* 768px - Tablet */
+  --breakpoint-lg: 64rem; /* 1024px - Laptop */
+  --breakpoint-xl: 80rem; /* 1280px */
+  --breakpoint-2xl: 90rem; /* 1440px - Laptop L */
+  --breakpoint-3xl: 120rem; /* 1920px - Full HD+ */
+  --breakpoint-4k: 160rem; /* 2560px - 4K Monitor */
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-barlow);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-barlow);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* Warna 5 Role MLBB (seimbang, kontras tinggi tanpa neon berlebihan) */
+  --color-role-gold: #e0af54;
+  --color-role-exp: #e5834b;
+  --color-role-mid: #5da3e2;
+  --color-role-jungle: #a57fe2;
+  --color-role-roam: #4bb5a6;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root,
+.dark {
+  --background: #080a0f;
+  --foreground: #eaeef6;
+  --card: #10131c;
+  --card-foreground: #eaeef6;
+  --popover: #141824;
+  --popover-foreground: #eaeef6;
+  --primary: #e0af54;
+  --primary-foreground: #080a0f;
+  --secondary: #171b27;
+  --secondary-foreground: #dce2ee;
+  --muted: #151924;
+  --muted-foreground: #8a94a6;
+  --accent: #1c2231;
+  --accent-foreground: #f4f7fc;
+  --destructive: #e0616c;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.11);
+  --ring: #e0af54;
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    overflow-x: clip;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    @media (min-width: 120rem) {
+      font-size: 17px;
+    }
+    @media (min-width: 160rem) {
+      font-size: 19px;
+    }
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    overflow-x: clip;
+    min-width: 320px;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    padding-bottom: env(safe-area-inset-bottom);
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -10%, rgba(224, 175, 84, 0.07), transparent 70%),
+      radial-gradient(ellipse 60% 35% at 85% 0%, rgba(93, 163, 226, 0.05), transparent 65%);
+    background-attachment: fixed;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility font-display {
+  font-family: var(--font-barlow), system-ui, sans-serif;
+}
+
+/* Permukaan berlapis ala esports tracker modern (top sheen + border halus) */
+@utility surface-panel {
+  background: linear-gradient(180deg, rgba(21, 26, 38, 0.92) 0%, rgba(15, 19, 28, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 10px 30px -15px rgba(0, 0, 0, 0.65);
+}
+
+@utility surface-header {
+  background: rgba(11, 14, 21, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+@utility surface-inset {
+  background: rgba(8, 10, 15, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+/* Container adaptif Mobile S (320px) hingga 4K (2560px) */
+@utility container-mlbb {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 0.75rem;
+
+  @media (min-width: 23.4375rem) {
+    padding-inline: 1rem;
+  }
+  @media (min-width: 48rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (min-width: 64rem) {
+    padding-inline: 2rem;
+  }
+  @media (min-width: 90rem) {
+    max-width: 86rem;
+  }
+  @media (min-width: 120rem) {
+    max-width: 94rem;
+  }
+  @media (min-width: 160rem) {
+    max-width: 108rem;
+    padding-inline: 3rem;
+  }
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(224, 175, 84, 0.45);
+  }
 }

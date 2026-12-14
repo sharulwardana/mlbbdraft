@@ -1,0 +1,124 @@
+"use client";
+
+import { create } from "zustand";
+import { LaneRole, PartyMode, PickSide, PickSlot } from "@/types/mlbb";
+
+interface DraftState {
+    selectedRole: LaneRole;
+    partyMode: PartyMode;
+    pickSide: PickSide;
+    pickSlot: PickSlot;
+    allySlugs: string[];
+    enemySlugs: string[];
+    bannedSlugs: string[];
+    setSelectedRole: (role: LaneRole) => void;
+    setPartyMode: (mode: PartyMode) => void;
+    setPickSide: (side: PickSide) => void;
+    setPickSlot: (slot: PickSlot) => void;
+    toggleAllyHero: (slug: string) => void;
+    removeAllyHero: (slug: string) => void;
+    toggleEnemyHero: (slug: string) => void;
+    removeEnemyHero: (slug: string) => void;
+    toggleBannedHero: (slug: string) => void;
+    resetDraft: () => void;
+}
+
+export const useDraftStore = create<DraftState>((set) => ({
+    selectedRole: "gold",
+    partyMode: "solo",
+    pickSide: "second",
+    pickSlot: "mid",
+    allySlugs: [],
+    enemySlugs: [],
+    bannedSlugs: [],
+
+    setSelectedRole: (role) => set({ selectedRole: role }),
+    setPartyMode: (mode) => set({ partyMode: mode }),
+    setPickSide: (side) =>
+        set((state) => ({
+            pickSide: side,
+            pickSlot:
+                side === "first" && state.enemySlugs.length === 0
+                    ? "early"
+                    : state.pickSlot,
+        })),
+    setPickSlot: (slot) => set({ pickSlot: slot }),
+
+    toggleAllyHero: (slug) =>
+        set((state) => {
+            if (state.allySlugs.includes(slug)) {
+                return {
+                    allySlugs: state.allySlugs.filter((s) => s !== slug),
+                };
+            }
+            if (state.allySlugs.length >= 4) {
+                return state;
+            }
+            return {
+                allySlugs: [...state.allySlugs, slug],
+                enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+                bannedSlugs: state.bannedSlugs.filter((s) => s !== slug),
+            };
+        }),
+
+    removeAllyHero: (slug) =>
+        set((state) => ({
+            allySlugs: state.allySlugs.filter((s) => s !== slug),
+        })),
+
+    toggleEnemyHero: (slug) =>
+        set((state) => {
+            if (state.enemySlugs.includes(slug)) {
+                return {
+                    enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+                };
+            }
+            if (state.enemySlugs.length >= 5) {
+                return state;
+            }
+            const nextEnemies = [...state.enemySlugs, slug];
+            const nextSlot: PickSlot =
+                nextEnemies.length >= 4
+                    ? "last"
+                    : nextEnemies.length >= 1 && state.pickSlot === "early"
+                        ? "mid"
+                        : state.pickSlot;
+
+            return {
+                enemySlugs: nextEnemies,
+                pickSlot: nextSlot,
+                allySlugs: state.allySlugs.filter((s) => s !== slug),
+                bannedSlugs: state.bannedSlugs.filter((s) => s !== slug),
+            };
+        }),
+
+    removeEnemyHero: (slug) =>
+        set((state) => ({
+            enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+        })),
+
+    toggleBannedHero: (slug) =>
+        set((state) => {
+            if (state.bannedSlugs.includes(slug)) {
+                return {
+                    bannedSlugs: state.bannedSlugs.filter((s) => s !== slug),
+                };
+            }
+            if (state.bannedSlugs.length >= 10) {
+                return state;
+            }
+            return {
+                bannedSlugs: [...state.bannedSlugs, slug],
+                allySlugs: state.allySlugs.filter((s) => s !== slug),
+                enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+            };
+        }),
+
+    resetDraft: () =>
+        set({
+            allySlugs: [],
+            enemySlugs: [],
+            bannedSlugs: [],
+            pickSlot: "mid",
+        }),
+}));
