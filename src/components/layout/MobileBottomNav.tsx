@@ -44,9 +44,9 @@ export function MobileBottomNav() {
                 <motion.nav
                     key="mobile-floating-nav"
                     aria-label="Navigasi mobile"
-                    initial={{ y: 56, opacity: 0, scale: 0.94 }}
-                    animate={{ y: 0, opacity: 1, scale: 1 }}
-                    exit={{ y: 56, opacity: 0, scale: 0.94 }}
+                    initial={{ y: 56, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: 56, opacity: 0 }}
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
                     className="fixed left-0 right-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 mx-auto w-fit lg:hidden"
                 >
