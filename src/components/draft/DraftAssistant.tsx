@@ -112,7 +112,8 @@ export function DraftAssistant() {
     const slotOptions = SLOT_OPTIONS_BY_SIDE[pickSide];
 
     useEffect(() => {
-        if (prefillEnemy && HERO_MAP[prefillEnemy] && !enemySlugs.includes(prefillEnemy)) {
+        const latestEnemies = useDraftStore.getState().enemySlugs;
+        if (prefillEnemy && HERO_MAP[prefillEnemy] && !latestEnemies.includes(prefillEnemy)) {
             toggleEnemyHero(prefillEnemy);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { LaneRole, PartyMode, PickSide, PickSlot } from "@/types/mlbb";
 
 interface DraftState {
@@ -23,7 +24,9 @@ interface DraftState {
     resetDraft: () => void;
 }
 
-export const useDraftStore = create<DraftState>((set) => ({
+export const useDraftStore = create<DraftState>()(
+    persist(
+        (set) => ({
     selectedRole: "gold",
     partyMode: "solo",
     pickSide: "second",
@@ -121,4 +124,20 @@ export const useDraftStore = create<DraftState>((set) => ({
             bannedSlugs: [],
             pickSlot: "mid",
         }),
-}));
+}),
+        {
+            name: "mlbbdraft-session-v1",
+            storage: createJSONStorage(() => localStorage),
+            skipHydration: true,
+            partialize: (state) => ({
+                selectedRole: state.selectedRole,
+                partyMode: state.partyMode,
+                pickSide: state.pickSide,
+                pickSlot: state.pickSlot,
+                allySlugs: state.allySlugs,
+                enemySlugs: state.enemySlugs,
+                bannedSlugs: state.bannedSlugs,
+            }),
+        }
+    )
+);

@@ -41,7 +41,7 @@ export function MobileBottomNav() {
     return (
         <nav
             aria-label="Navigasi mobile"
-            className="pointer-events-none fixed inset-x-0 bottom-3 z-50 flex justify-center px-3 lg:hidden pb-[env(safe-area-inset-bottom)]"
+            className="pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-3 lg:hidden"
         >
             <motion.div
                 initial={false}

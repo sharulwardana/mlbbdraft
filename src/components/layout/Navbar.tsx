@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useDraftStore } from "@/store/useDraftStore";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -55,6 +56,10 @@ export const NAV_LINKS = [
 export function Navbar() {
     const pathname = usePathname();
     const [searchOpen, setSearchOpen] = useState(false);
+
+    useEffect(() => {
+        void useDraftStore.persist.rehydrate();
+    }, []);
 
     return (
         <>
