@@ -1,60 +1,142 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Clock, Compass, Crown, Flame, Shield } from "lucide-react";
+import { Clock } from "lucide-react";
 import { MAP_NODES, MATCH_TIMELINE } from "@/data/map-nodes";
+import { LaneIcon } from "@/components/icons/LaneIcons";
 import { cn } from "@/lib/utils";
 import { MapNode } from "@/types/mlbb";
 
-const CATEGORY_META: Record<
-    MapNode["category"],
-    {
-        label: string;
-        pinBg: string;
-        dot: string;
-        badge: string;
-        icon: typeof Crown;
-    }
-> = {
-    objective: {
-        label: "Objektif",
-        pinBg: "bg-role-gold text-[#080a0f]",
-        dot: "bg-role-gold",
-        badge: "border-role-gold/40 bg-role-gold/15 text-role-gold",
-        icon: Crown,
-    },
-    buff: {
-        label: "Jungle Buff",
-        pinBg: "bg-role-jungle text-[#080a0f]",
-        dot: "bg-role-jungle",
-        badge: "border-role-jungle/40 bg-role-jungle/15 text-role-jungle",
-        icon: Flame,
-    },
-    lane: {
-        label: "3 Lane",
-        pinBg: "bg-role-mid text-[#080a0f]",
-        dot: "bg-role-mid",
-        badge: "border-role-mid/40 bg-role-mid/15 text-role-mid",
-        icon: Compass,
-    },
-    mechanic: {
-        label: "Mekanik",
-        pinBg: "bg-role-roam text-[#080a0f]",
-        dot: "bg-role-roam",
-        badge: "border-role-roam/40 bg-role-roam/15 text-role-roam",
-        icon: Shield,
-    },
-};
+type FilterKey = "all" | "objective" | "purple-buff" | "orange-buff" | "lane" | "mechanic";
 
-const CATEGORIES: (MapNode["category"] | "all")[] = [
-    "all",
-    "objective",
-    "buff",
-    "lane",
-    "mechanic",
+const FILTER_TABS: { id: FilterKey; label: string; dotClass: string }[] = [
+    { id: "all", label: "Semua (" + MAP_NODES.length + ")", dotClass: "bg-role-gold" },
+    { id: "objective", label: "Lord & Turtle", dotClass: "bg-role-gold" },
+    { id: "purple-buff", label: "Purple Buff", dotClass: "bg-role-jungle" },
+    { id: "orange-buff", label: "Orange Buff", dotClass: "bg-orange-400" },
+    { id: "lane", label: "3 Lane", dotClass: "bg-role-mid" },
+    { id: "mechanic", label: "Mekanik Map", dotClass: "bg-role-roam" },
 ];
 
-// Node yang aktif disorot berdasarkan indeks timeline (00:20 .. 18:00+)
+interface PinVisual {
+    groupLabel: string;
+    pinClass: string;
+    badgeClass: string;
+    dotClass: string;
+}
+
+function getPinVisual(node: MapNode): PinVisual {
+    if (node.id === "purple-buff") {
+        return {
+            groupLabel: "Purple Buff",
+            pinClass: "bg-[#191229] text-[#c4a2ff] border-[#a57fe2]",
+            badgeClass: "border-role-jungle/45 bg-role-jungle/12 text-role-jungle",
+            dotClass: "bg-role-jungle",
+        };
+    }
+    if (node.id === "orange-buff") {
+        return {
+            groupLabel: "Orange Buff",
+            pinClass: "bg-[#29150e] text-orange-300 border-orange-400",
+            badgeClass: "border-orange-400/45 bg-orange-500/12 text-orange-300",
+            dotClass: "bg-orange-400",
+        };
+    }
+    if (node.category === "objective") {
+        return {
+            groupLabel: "Objektif Utama",
+            pinClass: "bg-[#241b0b] text-role-gold border-role-gold",
+            badgeClass: "border-role-gold/45 bg-role-gold/12 text-role-gold",
+            dotClass: "bg-role-gold",
+        };
+    }
+    if (node.category === "lane") {
+        return {
+            groupLabel: "Jalur Lane",
+            pinClass: "bg-[#0e1b29] text-role-mid border-role-mid",
+            badgeClass: "border-role-mid/45 bg-role-mid/12 text-role-mid",
+            dotClass: "bg-role-mid",
+        };
+    }
+    return {
+        groupLabel: "Mekanik Map",
+        pinClass: "bg-[#0d2220] text-role-roam border-role-roam",
+        badgeClass: "border-role-roam/45 bg-role-roam/12 text-role-roam",
+        dotClass: "bg-role-roam",
+    };
+}
+
+function renderNodeGlyph(node: MapNode) {
+    if (node.id === "gold-lane") return <LaneIcon role="gold" className="h-3.5 w-3.5 text-role-gold" />;
+    if (node.id === "mid-lane") return <LaneIcon role="mid" className="h-3.5 w-3.5 text-role-mid" />;
+    if (node.id === "exp-lane") return <LaneIcon role="exp" className="h-3.5 w-3.5 text-role-exp" />;
+
+    if (node.id === "lord-pit") {
+        return (
+            <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M2.5 11.5L3.8 5.2L6.8 7.8L8 4.2L9.2 7.8L12.2 5.2L13.5 11.5H2.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                <path d="M3 13H13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+        );
+    }
+    if (node.id === "turtle-pit") {
+        return (
+            <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M3.5 10.5C3.5 7.4 5.5 5.2 8 5.2C10.5 5.2 12.5 7.4 12.5 10.5H3.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                <path d="M8 5.2V10.5M5.2 7.8H10.8" stroke="currentColor" strokeWidth="1.2" />
+                <path d="M2.5 10.5H13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+        );
+    }
+    if (node.id === "purple-buff") {
+        return (
+            <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M8 2.5C10.4 5.6 12 7.6 12 9.8C12 12.1 10.2 13.8 8 13.8C5.8 13.8 4 12.1 4 9.8C4 7.6 5.6 5.6 8 2.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                <circle cx="8" cy="9.8" r="1.5" fill="currentColor" />
+            </svg>
+        );
+    }
+    if (node.id === "orange-buff") {
+        return (
+            <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M8.5 2.2C8.7 4.7 11.4 5.8 11.4 9.2C11.4 11.7 9.6 13.5 7.4 13.5C5.2 13.5 3.6 11.8 3.6 9.6C3.6 7.8 4.7 6.5 5.8 5.6C5.6 6.8 6.2 7.5 6.9 7.5C7.7 7.5 8.1 5.4 8.5 2.2Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+            </svg>
+        );
+    }
+    if (node.id === "golden-turret") {
+        return (
+            <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M4.5 13.5L5.5 6.5H10.5L11.5 13.5H4.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                <path d="M4 6.5L5 4H11L12 6.5H4Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                <path d="M3 13.5H13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+        );
+    }
+    if (node.id === "lithowanderer") {
+        return (
+            <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M2.5 6C4.2 4.5 5.8 4.5 7.5 6C9.2 7.5 10.8 7.5 13.5 5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M2.5 10C4.2 8.5 5.8 8.5 7.5 10C9.2 11.5 10.8 11.5 13.5 9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+        );
+    }
+    return (
+        <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" aria-hidden="true">
+            <path d="M1.8 8C3.5 5.3 5.6 4.2 8 4.2C10.4 4.2 12.5 5.3 14.2 8C12.5 10.7 10.4 11.8 8 11.8C5.6 11.8 3.5 10.7 1.8 8Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+            <circle cx="8" cy="8" r="1.7" fill="currentColor" />
+        </svg>
+    );
+}
+
+function matchesFilter(node: MapNode, filter: FilterKey): boolean {
+    if (filter === "all") return true;
+    if (filter === "purple-buff") return node.id === "purple-buff";
+    if (filter === "orange-buff") return node.id === "orange-buff";
+    if (filter === "objective") return node.category === "objective";
+    if (filter === "lane") return node.category === "lane";
+    return node.category === "mechanic";
+}
+
 const TIMELINE_ACTIVE_NODES: Record<string, string[]> = {
     "00:20": ["purple-buff", "orange-buff", "mid-lane"],
     "00:43": ["lithowanderer", "vision-wisp"],
@@ -66,17 +148,12 @@ const TIMELINE_ACTIVE_NODES: Record<string, string[]> = {
 };
 
 export function InteractiveMap() {
-    const [categoryFilter, setCategoryFilter] = useState<
-        MapNode["category"] | "all"
-    >("all");
+    const [categoryFilter, setCategoryFilter] = useState<FilterKey>("all");
     const [selectedId, setSelectedId] = useState<string>("turtle-pit");
-    const [activeTimeIdx, setActiveTimeIdx] = useState<number>(2); // Default 02:00 Healing Turtle
+    const [activeTimeIdx, setActiveTimeIdx] = useState<number>(2);
 
     const visibleNodes = useMemo(
-        () =>
-            categoryFilter === "all"
-                ? MAP_NODES
-                : MAP_NODES.filter((node) => node.category === categoryFilter),
+        () => MAP_NODES.filter((node) => matchesFilter(node, categoryFilter)),
         [categoryFilter]
     );
 
@@ -85,7 +162,7 @@ export function InteractiveMap() {
         visibleNodes[0] ??
         MAP_NODES[0];
 
-    const activeMeta = CATEGORY_META[activeNode.category];
+    const activeVisual = getPinVisual(activeNode);
     const activeTimeline = MATCH_TIMELINE[activeTimeIdx] ?? MATCH_TIMELINE[2];
     const highlightedIds = new Set(TIMELINE_ACTIVE_NODES[activeTimeline.time] ?? []);
 
@@ -100,92 +177,76 @@ export function InteractiveMap() {
 
     return (
         <div className="space-y-5">
-            {/* Category Toolbar */}
             <div className="surface-panel flex flex-wrap items-center gap-1 rounded-lg p-1.5 sm:inline-flex">
-                {CATEGORIES.map((cat) => {
-                    const isAll = cat === "all";
-                    const active = categoryFilter === cat;
-                    const label = isAll
-                        ? `Semua (${MAP_NODES.length})`
-                        : CATEGORY_META[cat].label;
-
+                {FILTER_TABS.map((tab) => {
+                    const active = categoryFilter === tab.id;
                     return (
                         <button
-                            key={cat}
+                            key={tab.id}
                             type="button"
                             onClick={() => {
-                                setCategoryFilter(cat);
-                                const firstMatch =
-                                    cat === "all"
-                                        ? MAP_NODES[0]
-                                        : MAP_NODES.find((n) => n.category === cat);
+                                setCategoryFilter(tab.id);
+                                const firstMatch = MAP_NODES.find((n) => matchesFilter(n, tab.id));
                                 if (firstMatch) setSelectedId(firstMatch.id);
                             }}
                             className={cn(
-                                "rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition shrink-0",
+                                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition shrink-0",
                                 active
                                     ? "bg-role-gold text-[#080a0f] font-bold"
                                     : "text-[#8a94a6] hover:bg-white/5 hover:text-white"
                             )}
                         >
-                            {label}
+                            {tab.id !== "all" && (
+                                <span className={cn("h-2 w-2 rounded-full shrink-0", active ? "bg-[#080a0f]" : tab.dotClass)} />
+                            )}
+                            <span>{tab.label}</span>
                         </button>
                     );
                 })}
             </div>
 
-            {/* Interactive Real Game Map + Node Dossier */}
             <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
-                {/* Left: Real Sanctum Island 3D Overhead Map */}
                 <div className="surface-panel min-w-0 overflow-hidden rounded-xl lg:col-span-7">
                     <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                        <div className="flex items-center gap-2">
-                            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                            <span className="font-display text-sm font-bold uppercase tracking-wider text-white">
-                                Peta Sanctum Island
-                            </span>
-                        </div>
+                        <span className="font-display text-sm font-bold uppercase tracking-wider text-white">
+                            Peta Sanctum Island
+                        </span>
                         <span className="font-mono text-[10px] text-[#7f899c]">
-                            Klik pin untuk detail
+                            Pilih pin pada peta
                         </span>
                     </div>
 
                     <div className="p-3 xs:p-4 space-y-3">
-                        {/* Cropped viewport 16:10 menjaga pin terkunci persis terhadap gambar 20:9 Sanctum Island */}
                         <div className="relative mx-auto aspect-[16/10] w-full overflow-hidden rounded-lg border border-white/12 bg-[#07090e] shadow-inner">
                             <div className="relative h-full w-[132%] -ml-[16%]">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src="/images/map/land-of-dawn.jpg"
-                                    alt="Peta Resmi Sanctum Island Land of Dawn Mobile Legends"
+                                    alt="Peta Sanctum Island Land of Dawn Mobile Legends"
                                     className="h-full w-full object-fill select-none"
                                     draggable={false}
                                 />
 
-                                {/* Subtle vignette agar marker kontras dan tajam */}
                                 <div
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_58%,rgba(7,9,14,0.55)_100%)]"
+                                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_58%,rgba(7,9,14,0.52)_100%)]"
                                 />
 
-                                {/* Label Base Ally / Enemy */}
                                 <span
                                     style={{ left: "24%", top: "79%" }}
-                                    className="pointer-events-none absolute -translate-x-1/2 rounded bg-role-mid/85 px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase text-[#080a0f] shadow"
+                                    className="pointer-events-none absolute -translate-x-1/2 rounded border border-role-mid/40 bg-[#080d16]/90 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-sky-300"
                                 >
                                     ALLY BASE
                                 </span>
                                 <span
                                     style={{ left: "73%", top: "10%" }}
-                                    className="pointer-events-none absolute -translate-x-1/2 rounded bg-rose-500/85 px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase text-white shadow"
+                                    className="pointer-events-none absolute -translate-x-1/2 rounded border border-rose-400/40 bg-[#1a0b10]/90 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-rose-300"
                                 >
                                     ENEMY BASE
                                 </span>
 
-                                {/* Clickable Tactical Pins */}
                                 {visibleNodes.map((node) => {
-                                    const meta = CATEGORY_META[node.category];
-                                    const Icon = meta.icon;
+                                    const visual = getPinVisual(node);
                                     const isSelected = activeNode.id === node.id;
                                     const isTimeHighlight = highlightedIds.has(node.id);
 
@@ -196,34 +257,31 @@ export function InteractiveMap() {
                                             onClick={() => setSelectedId(node.id)}
                                             style={{ left: `${node.x}%`, top: `${node.y}%` }}
                                             aria-label={node.name}
+                                            title={node.name}
                                             className={cn(
-                                                "group absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 xs:h-8 xs:w-8 items-center justify-center rounded-full border-2 border-[#07090e] transition-all focus:outline-none",
-                                                meta.pinBg,
+                                                "absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 xs:h-8 xs:w-8 items-center justify-center rounded-full border-2 shadow-md transition-all focus:outline-none",
+                                                visual.pinClass,
                                                 isSelected
-                                                    ? "z-30 scale-120 ring-2 ring-white shadow-[0_0_20px_rgba(255,255,255,0.6)]"
+                                                    ? "z-30 scale-115 ring-2 ring-white/85 shadow-[0_0_16px_rgba(255,255,255,0.35)]"
                                                     : isTimeHighlight
-                                                        ? "z-20 scale-110 ring-2 ring-role-gold/80"
-                                                        : "z-10 opacity-90 hover:z-20 hover:scale-112"
+                                                        ? "z-20 scale-108 ring-1 ring-role-gold/80"
+                                                        : "z-10 opacity-92 hover:z-20 hover:scale-110"
                                             )}
                                         >
-                                            {isTimeHighlight && !isSelected && (
-                                                <span className="pointer-events-none absolute inset-0 rounded-full bg-role-gold/50 animate-ping" />
-                                            )}
-                                            <Icon className="relative h-3.5 w-3.5 stroke-[2.2]" />
+                                            {renderNodeGlyph(node)}
                                         </button>
                                     );
                                 })}
                             </div>
                         </div>
 
-                        {/* Interactive Timeline Scrubber bar langsung di bawah peta */}
                         <div className="surface-inset rounded-lg p-2.5 space-y-2">
                             <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase">
                                 <span className="inline-flex items-center gap-1.5 font-bold text-role-gold">
                                     <Clock className="h-3 w-3" />
-                                    <span>Simulasi Menit Match: {activeTimeline.time}</span>
+                                    <span>Menit {activeTimeline.time}</span>
                                 </span>
-                                <span className="text-[#8a94a6]">{activeTimeline.title}</span>
+                                <span className="truncate text-[#8a94a6]">{activeTimeline.title}</span>
                             </div>
 
                             <div className="grid grid-cols-4 sm:grid-cols-7 gap-1">
@@ -245,23 +303,17 @@ export function InteractiveMap() {
                             </div>
                         </div>
 
-                        {/* Legend */}
-                        <div className="flex flex-wrap items-center gap-4 font-mono text-[10px] uppercase text-[#8a94a6]">
-                            {(["objective", "buff", "lane", "mechanic"] as const).map(
-                                (cat) => (
-                                    <span key={cat} className="inline-flex items-center gap-1.5">
-                                        <span
-                                            className={cn("h-2.5 w-2.5 rounded-full", CATEGORY_META[cat].dot)}
-                                        />
-                                        <span>{CATEGORY_META[cat].label}</span>
-                                    </span>
-                                )
-                            )}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[10px] uppercase text-[#8a94a6]">
+                            {FILTER_TABS.filter((t) => t.id !== "all").map((item) => (
+                                <span key={item.id} className="inline-flex items-center gap-1.5">
+                                    <span className={cn("h-2.5 w-2.5 rounded-full", item.dotClass)} />
+                                    <span>{item.label}</span>
+                                </span>
+                            ))}
                         </div>
                     </div>
                 </div>
 
-                {/* Right: Active Node Dossier + Quick Index */}
                 <div className="min-w-0 space-y-4 lg:col-span-5">
                     <article className="surface-panel overflow-hidden rounded-xl">
                         <div className="surface-header flex items-center justify-between gap-2 px-4 py-2.5">
@@ -269,10 +321,10 @@ export function InteractiveMap() {
                                 <span
                                     className={cn(
                                         "rounded border px-2 py-0.5 font-mono text-[10px] font-bold uppercase leading-none",
-                                        activeMeta.badge
+                                        activeVisual.badgeClass
                                     )}
                                 >
-                                    {activeMeta.label}
+                                    {activeVisual.groupLabel}
                                 </span>
                                 {activeNode.patchTag && (
                                     <span className="rounded bg-role-gold/15 px-2 py-0.5 font-mono text-[10px] font-bold text-role-gold leading-none">
@@ -283,9 +335,19 @@ export function InteractiveMap() {
                         </div>
 
                         <div className="p-4 space-y-3.5">
-                            <h2 className="font-display text-xl xs:text-2xl font-extrabold uppercase tracking-wide text-white leading-tight">
-                                {activeNode.name}
-                            </h2>
+                            <div className="flex items-center gap-2.5">
+                                <span
+                                    className={cn(
+                                        "flex h-9 w-9 items-center justify-center rounded-lg border shrink-0",
+                                        activeVisual.pinClass
+                                    )}
+                                >
+                                    {renderNodeGlyph(activeNode)}
+                                </span>
+                                <h2 className="font-display text-xl xs:text-2xl font-extrabold uppercase tracking-wide text-white leading-tight">
+                                    {activeNode.name}
+                                </h2>
+                            </div>
 
                             <div className="grid grid-cols-1 xs:grid-cols-2 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10">
                                 <div className="bg-[#0b0e16] p-3">
@@ -324,7 +386,6 @@ export function InteractiveMap() {
                         </div>
                     </article>
 
-                    {/* Quick Node Index */}
                     <div className="surface-panel overflow-hidden rounded-xl">
                         <div className="surface-header px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#7f899c]">
                             Daftar Titik Peta ({visibleNodes.length})
@@ -332,6 +393,7 @@ export function InteractiveMap() {
                         <div className="grid grid-cols-1 xs:grid-cols-2 gap-px bg-white/6">
                             {visibleNodes.map((node) => {
                                 const selected = node.id === activeNode.id;
+                                const visual = getPinVisual(node);
                                 return (
                                     <button
                                         key={node.id}
@@ -345,12 +407,7 @@ export function InteractiveMap() {
                                         )}
                                     >
                                         <span className="flex items-center gap-2 min-w-0">
-                                            <span
-                                                className={cn(
-                                                    "h-2 w-2 rounded-full shrink-0",
-                                                    CATEGORY_META[node.category].dot
-                                                )}
-                                            />
+                                            <span className={cn("h-2 w-2 rounded-full shrink-0", visual.dotClass)} />
                                             <span className="truncate">{node.name}</span>
                                         </span>
                                         {node.patchTag && (
@@ -366,7 +423,6 @@ export function InteractiveMap() {
                 </div>
             </div>
 
-            {/* Match Objective Timeline */}
             <section className="surface-panel overflow-hidden rounded-xl">
                 <div className="surface-header px-4 py-2.5">
                     <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white">
