@@ -44,13 +44,13 @@ export function MobileBottomNav() {
                 <motion.nav
                     key="mobile-floating-nav"
                     aria-label="Navigasi mobile"
-                    initial={{ y: 64, opacity: 0, scale: 0.96 }}
+                    initial={{ y: 56, opacity: 0, scale: 0.94 }}
                     animate={{ y: 0, opacity: 1, scale: 1 }}
-                    exit={{ y: 64, opacity: 0, scale: 0.96 }}
-                    transition={{ duration: 0.18, ease: "easeOut" }}
+                    exit={{ y: 56, opacity: 0, scale: 0.94 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
                     className="fixed left-0 right-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 mx-auto w-fit lg:hidden"
                 >
-                    <div className="flex items-center gap-0.5 rounded-full border border-white/12 bg-[#0b0e16]/88 p-1 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,255,255,0.09)] backdrop-blur-xl">
+                    <div className="liquid-glass-dock flex items-center gap-0.5 rounded-full p-1">
                         {NAV_LINKS.map((item) => {
                             const Icon = item.icon;
                             const isActive =
@@ -64,22 +64,22 @@ export function MobileBottomNav() {
                                     href={item.href}
                                     aria-label={item.label}
                                     className={cn(
-                                        "relative flex h-9 items-center justify-center rounded-full transition-colors",
+                                        "relative flex h-9 items-center justify-center rounded-full transition-colors active:scale-95",
                                         isActive
-                                            ? "gap-1.5 px-3 text-role-gold"
-                                            : "w-9 text-[#8a94a6] hover:text-white"
+                                            ? "gap-1.5 px-3 text-[#f6d285]"
+                                            : "w-9 text-[#b8c2d6] hover:text-white"
                                     )}
                                 >
                                     {isActive && (
                                         <motion.span
                                             layoutId="mobile-floating-pill"
-                                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                                            className="absolute inset-0 -z-10 rounded-full border border-role-gold/35 bg-role-gold/14"
+                                            transition={{ type: "spring", stiffness: 440, damping: 34 }}
+                                            className="liquid-glass-active absolute inset-0 -z-10 rounded-full"
                                         />
                                     )}
-                                    <Icon className="h-[17px] w-[17px] shrink-0" />
+                                    <Icon className="h-[17px] w-[17px] shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]" />
                                     {isActive && (
-                                        <span className="text-[11px] font-bold tracking-wide whitespace-nowrap">
+                                        <span className="text-[11px] font-bold tracking-wide whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]">
                                             {item.shortLabel}
                                         </span>
                                     )}
