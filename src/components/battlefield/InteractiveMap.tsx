@@ -101,7 +101,7 @@ export function InteractiveMap() {
     return (
         <div className="space-y-5">
             {/* Category Toolbar */}
-            <div className="surface-panel flex items-center gap-1 overflow-x-auto no-scrollbar rounded-lg p-1.5 sm:inline-flex">
+            <div className="surface-panel flex flex-wrap items-center gap-1 rounded-lg p-1.5 sm:inline-flex">
                 {CATEGORIES.map((cat) => {
                     const isAll = cat === "all";
                     const active = categoryFilter === cat;

@@ -12,7 +12,6 @@ import {
   Flame,
   Search,
   ShieldAlert,
-  Sparkles,
   Swords,
 } from "lucide-react";
 import {
@@ -41,27 +40,23 @@ type RankBracket = "glory" | "mythic";
 const PATCH_HIGHLIGHTS = [
   {
     tag: "REVAMP",
-    label: "Popol & Kupa — Tunggangi Kupa (+250 SPD)",
+    label: "Popol & Kupa: tunggangi Kupa (+250 SPD)",
     href: "/heroes/popol-kupa",
-    cls: "border-role-gold/35 bg-role-gold/10 text-role-gold",
   },
   {
-    tag: "ITEM 2.2.23",
-    label: "Antique Cuirass Buff (8%) · Chastise Nerf (80%)",
+    tag: "ITEM",
+    label: "Antique Cuirass +8% · Chastise Pauldron 80%",
     href: "/battlefield?tab=items",
-    cls: "border-role-mid/35 bg-role-mid/10 text-role-mid",
   },
   {
-    tag: "SPELL 75s",
-    label: "Sprint Cooldown 100s → 75s · Concussive -50% Minion",
+    tag: "SPELL",
+    label: "Sprint CD 75 dtk · Concussive -50% minion",
     href: "/battlefield?tab=patch",
-    cls: "border-emerald-400/35 bg-emerald-500/10 text-emerald-300",
   },
   {
-    tag: "GOLD +60%",
-    label: "Siege Gold Lane +60% · Healing Turtle & Golden Turret",
+    tag: "MAP",
+    label: "Gold Lane +60% · Healing Turtle & Golden Turret",
     href: "/battlefield?tab=map",
-    cls: "border-role-exp/35 bg-role-exp/10 text-role-exp",
   },
 ];
 
@@ -137,34 +132,26 @@ export default function HomePage() {
   return (
     <div className="container-mlbb py-5 md:py-7 space-y-5">
       {/* Command Header */}
-      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/8 pb-5">
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#8a94a6]">
-            <span className="inline-flex items-center gap-1.5 rounded bg-role-gold/15 px-2 py-0.5 font-bold text-role-gold">
-              <Sparkles className="h-3 w-3" />
-              PATCH {SYNC_INFO.patchVersion}
-            </span>
-            <span className="rounded bg-white/6 px-2 py-0.5 font-semibold text-[#c5cddb]">{HEROES.length} HERO</span>
-            <span className="text-emerald-400">
-              {rankBracket === "glory" ? "MYTHICAL GLORY+" : "MYTHIC"}
-            </span>
-          </div>
-          <h1 className="font-display text-3xl xs:text-4xl md:text-[42px] font-extrabold uppercase tracking-wide text-white leading-none">
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-3.5 border-b border-white/8 pb-4">
+        <div className="min-w-0 space-y-1">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#8a94a6]">
+            Patch {SYNC_INFO.patchVersion} · {HEROES.length} Hero · {rankBracket === "glory" ? "Mythical Glory+" : "Mythic"}
+          </p>
+          <h1 className="font-display text-3xl xs:text-4xl md:text-[40px] font-extrabold uppercase tracking-wide text-white leading-none">
             MLBB Meta Leaderboard
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {/* Rank Bracket Switcher */}
-          <div className="inline-flex rounded-lg border border-white/10 bg-[#0d1018] p-0.5">
+        <div className="flex items-center justify-between sm:justify-start gap-2 shrink-0">
+          <div className="inline-flex rounded-md border border-white/10 bg-[#0d1018] p-0.5">
             <button
               type="button"
               onClick={() => setRankBracket("glory")}
               className={cn(
-                "rounded-md px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition",
+                "rounded px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition",
                 rankBracket === "glory"
-                  ? "bg-role-gold text-[#080a0f]"
-                  : "text-[#8a94a6] hover:text-white"
+                  ? "bg-white/14 text-white"
+                  : "text-[#7f899c] hover:text-white"
               )}
             >
               Glory+
@@ -173,10 +160,10 @@ export default function HomePage() {
               type="button"
               onClick={() => setRankBracket("mythic")}
               className={cn(
-                "rounded-md px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition",
+                "rounded px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition",
                 rankBracket === "mythic"
-                  ? "bg-white/12 text-white"
-                  : "text-[#8a94a6] hover:text-white"
+                  ? "bg-white/14 text-white"
+                  : "text-[#7f899c] hover:text-white"
               )}
             >
               Mythic
@@ -185,43 +172,31 @@ export default function HomePage() {
 
           <Link
             href="/draft"
-            className="inline-flex items-center gap-2 rounded-lg bg-linear-to-r from-role-gold to-[#cfa044] px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-[#080a0f] shadow-[0_4px_18px_-4px_rgba(224,175,84,0.45)] transition hover:brightness-110"
+            className="inline-flex items-center gap-1.5 rounded-md bg-role-gold px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide text-[#080a0f] transition hover:bg-[#e8bd6a]"
           >
-            <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+            <Swords className="h-3.5 w-3.5 shrink-0" />
             <span>Draft 5v5</span>
-          </Link>
-          <Link
-            href="/tier-list"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/4 px-3.5 py-2 text-xs font-semibold uppercase tracking-wide text-[#dce2ee] transition hover:border-white/25 hover:bg-white/8 hover:text-white"
-          >
-            <span>Tier List</span>
-            <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
           </Link>
         </div>
       </header>
 
-      {/* Patch 2.2.23 Live Pulse Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+      {/* Patch Highlights Strip (Editorial, tanpa kartu warna-warni) */}
+      <div className="surface-panel overflow-hidden rounded-lg divide-y divide-white/6 xl:divide-y-0 xl:divide-x xl:grid xl:grid-cols-4">
         {PATCH_HIGHLIGHTS.map((item) => (
           <Link
             key={item.tag}
             href={item.href}
-            className="group surface-panel flex items-center justify-between gap-2.5 rounded-lg px-3 py-2.5 transition hover:border-role-gold/40"
+            className="group flex items-center justify-between gap-2.5 px-3 py-2 transition-colors hover:bg-white/[0.03]"
           >
-            <div className="min-w-0 space-y-0.5">
-              <span
-                className={cn(
-                  "inline-block rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase leading-none",
-                  item.cls
-                )}
-              >
+            <div className="flex items-baseline gap-2 min-w-0">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-role-gold shrink-0">
                 {item.tag}
               </span>
-              <p className="line-clamp-2 text-xs font-semibold text-[#e6eaf2] leading-snug group-hover:text-white">
+              <p className="truncate text-xs font-medium text-[#d5dce8] group-hover:text-white">
                 {item.label}
               </p>
             </div>
-            <ArrowUpRight className="h-3.5 w-3.5 text-[#6b7485] group-hover:text-role-gold shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#5c6577] group-hover:text-white shrink-0 transition-colors" />
           </Link>
         ))}
       </div>

@@ -1,4 +1,5 @@
 import { HEROES, HERO_MAP } from "@/data/heroes";
+import { BATTLE_SPELLS } from "@/data/emblems";
 import {
     analyzeHeroDNA,
     findExistingSlotForNeed,
@@ -306,7 +307,11 @@ export function recommendDraftPicks(
         // 4. Hard Counter Langsung terhadap musuh yang sudah di-pick (1-5 hero)
         let directCounterHits = 0;
         const counterWeight =
-            enemies.length >= 3 || pickSlot === "last" ? 24 : 18;
+            pickSide === "second" && pickSlot === "last"
+                ? 28
+                : enemies.length >= 3 || pickSlot === "last"
+                    ? 24
+                    : 18;
 
         const secondPickBoost = pickSide === "second" && enemies.length === 1 ? 4 : 0;
         for (const enemy of enemies) {
@@ -459,7 +464,7 @@ export function recommendDraftPicks(
 
         // 7. Battle Spell Dinamis (sinkron dengan Buff Sprint 75 detik di 2.2.23)
         let recommendedSpell = candidate.emblem.battleSpells[0] ?? "Flicker";
-        let spellReason = candidate.emblem.note;
+        let spellReason = BATTLE_SPELLS[recommendedSpell]?.usage ?? "Pilihan spell paling konsisten sesuai kit dasar hero.";
 
         if (userRole === "jungle") {
             recommendedSpell = "Retribution";
@@ -591,7 +596,7 @@ export function recommendDraftPicks(
         } else if (isBlindOrEarly && risks.length === 0) {
             tagBadge = "Blind Pick Aman";
             draftTip =
-                "Aman diambil lebih awal (S1–S3) karena fleksibel dan minim hard counter.";
+                pickSide === "second" ? "Aman diambil di fase awal Second Pick (S1–S2) karena fleksibel dan minim hard counter." : "Aman diambil lebih awal (S1–S3) karena fleksibel dan minim hard counter.";
         }
 
         const finalScore = Math.max(15, Math.min(99, Math.round(score)));

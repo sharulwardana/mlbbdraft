@@ -30,7 +30,7 @@ export function Footer() {
                             <span className="font-display text-base font-extrabold uppercase tracking-wider text-white">
                                 MLBB<span className="text-role-gold">DRAFT</span>
                             </span>
-                            <span className="rounded border border-emerald-400/25 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                            <span className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#aeb7c9]">
                                 PATCH {SYNC_INFO.patchVersion}
                             </span>
                         </div>

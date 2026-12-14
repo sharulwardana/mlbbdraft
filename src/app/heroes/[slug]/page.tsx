@@ -73,10 +73,10 @@ async function HeroDetailContent({
                 </Link>
 
                 <Link
-                    href="/draft"
+                    href={"/draft?enemy=" + hero.slug}
                     className="inline-flex items-center gap-1.5 rounded-md border border-role-gold/40 bg-role-gold/10 px-3 py-1.5 font-semibold text-role-gold transition hover:bg-role-gold hover:text-[#080a0f]"
                 >
-                    <span>Simulasi Draft 5v5</span>
+                    <span>Counter {hero.name} di Draft</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
             </div>

@@ -144,10 +144,10 @@ export function Navbar() {
 
                         <Link
                             href="/battlefield?tab=patch"
-                            className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/15"
+                            className="hidden xl:inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#aeb7c9] transition hover:border-white/25 hover:text-white"
                             title="Lihat Catatan Patch 2.2.23"
                         >
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            
                             <span>Patch {SYNC_INFO.patchVersion}</span>
                         </Link>
                     </div>

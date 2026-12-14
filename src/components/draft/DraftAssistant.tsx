@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -57,11 +58,18 @@ const SIDE_OPTIONS: { id: PickSide; label: string }[] = [
     { id: "second", label: "Second Pick" },
 ];
 
-const SLOT_OPTIONS: { id: PickSlot; label: string; short: string }[] = [
-    { id: "early", label: "S1 · Awal", short: "S1" },
-    { id: "mid", label: "S2–S3 · Mid", short: "S2–S3" },
-    { id: "last", label: "S4–S5 · Last", short: "S4–S5" },
-];
+const SLOT_OPTIONS_BY_SIDE: Record<PickSide, { id: PickSlot; label: string; short: string }[]> = {
+    first: [
+        { id: "early", label: "S1 · First", short: "S1" },
+        { id: "mid", label: "S2–S3 · Mid", short: "S2–S3" },
+        { id: "last", label: "S4–S5 · Akhir", short: "S4–S5" },
+    ],
+    second: [
+        { id: "early", label: "S1–S2 · Awal", short: "S1–S2" },
+        { id: "mid", label: "S3–S4 · Mid", short: "S3–S4" },
+        { id: "last", label: "S5 · Last Pick", short: "S5 · Last" },
+    ],
+};
 
 const TAG_BADGE_STYLE: Record<DraftRecommendation["tagBadge"], string> = {
     "Meta Rusak / OP": "text-role-gold",
@@ -98,6 +106,17 @@ export function DraftAssistant() {
         toggleBannedHero,
         resetDraft,
     } = useDraftStore();
+
+    const searchParams = useSearchParams();
+    const prefillEnemy = searchParams.get("enemy");
+    const slotOptions = SLOT_OPTIONS_BY_SIDE[pickSide];
+
+    useEffect(() => {
+        if (prefillEnemy && HERO_MAP[prefillEnemy] && !enemySlugs.includes(prefillEnemy)) {
+            toggleEnemyHero(prefillEnemy);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [prefillEnemy]);
 
     const [pickerMode, setPickerMode] = useState<"enemy" | "ally" | "ban">("enemy");
     const [pickerSearch, setPickerSearch] = useState("");
@@ -224,10 +243,6 @@ export function DraftAssistant() {
                     <section className="surface-panel overflow-hidden rounded-lg">
                         <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                             <div className="flex items-center gap-2 min-w-0">
-                                <span
-                                    className="h-3.5 w-1 rounded-full bg-role-gold shrink-0"
-                                    aria-hidden="true"
-                                />
                                 <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white truncate">
                                     Pengaturan Draft
                                 </h2>
@@ -284,9 +299,9 @@ export function DraftAssistant() {
                                 </div>
                             </div>
 
-                            {/* Mode Party + Giliran + Posisi Slot */}
-                            <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-                                <div className="space-y-1.5 min-w-0 xl:col-span-5">
+                            {/* Mode Party + Giliran + Posisi Slot (Kompak & Dinamis 1st vs 2nd Pick) */}
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                                <div className="space-y-1 min-w-0 sm:col-span-12 xl:col-span-5">
                                     <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7f899c]">
                                         Mode Party
                                     </p>
@@ -297,9 +312,9 @@ export function DraftAssistant() {
                                                 type="button"
                                                 onClick={() => setPartyMode(opt.id)}
                                                 className={cn(
-                                                    "rounded py-1.5 text-[11px] font-bold transition",
+                                                    "rounded py-1.5 text-[11px] font-bold transition active:scale-[0.98]",
                                                     partyMode === opt.id
-                                                        ? "bg-role-gold text-[#080a0f]"
+                                                        ? "bg-role-gold/18 text-role-gold ring-1 ring-inset ring-role-gold/45"
                                                         : "text-[#8a94a6] hover:text-white"
                                                 )}
                                             >
@@ -309,7 +324,7 @@ export function DraftAssistant() {
                                     </div>
                                 </div>
 
-                                <div className="space-y-1.5 min-w-0 xl:col-span-3">
+                                <div className="space-y-1 min-w-0 sm:col-span-5 xl:col-span-3">
                                     <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7f899c]">
                                         Giliran
                                     </p>
@@ -320,34 +335,39 @@ export function DraftAssistant() {
                                                 type="button"
                                                 onClick={() => setPickSide(opt.id)}
                                                 className={cn(
-                                                    "rounded py-1.5 text-[11px] font-bold transition truncate px-1",
+                                                    "inline-flex items-center justify-center gap-1.5 rounded py-1.5 px-1.5 text-[11px] font-bold transition active:scale-[0.98]",
                                                     pickSide === opt.id
-                                                        ? opt.id === "first"
-                                                            ? "bg-role-mid text-[#080a0f]"
-                                                            : "bg-rose-400 text-[#080a0f]"
+                                                        ? "bg-white/14 text-white ring-1 ring-inset ring-white/15"
                                                         : "text-[#8a94a6] hover:text-white"
                                                 )}
                                             >
-                                                {opt.id === "first" ? "1st" : "2nd"}
+                                                <span
+                                                    className={cn(
+                                                        "h-1.5 w-1.5 rounded-full shrink-0",
+                                                        opt.id === "first" ? "bg-sky-400" : "bg-rose-400",
+                                                        pickSide !== opt.id && "opacity-40"
+                                                    )}
+                                                />
+                                                <span>{opt.id === "first" ? "1st" : "2nd"}</span>
                                             </button>
                                         ))}
                                     </div>
                                 </div>
 
-                                <div className="space-y-1.5 min-w-0 xl:col-span-4">
+                                <div className="space-y-1 min-w-0 sm:col-span-7 xl:col-span-4">
                                     <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7f899c]">
-                                        Posisi Slot
+                                        Posisi Slot ({pickSide === "first" ? "1-2-2" : "2-2-1"})
                                     </p>
                                     <div className="grid grid-cols-3 gap-1 rounded-md border border-white/8 bg-[#080a0f] p-0.5">
-                                        {SLOT_OPTIONS.map((opt) => (
+                                        {slotOptions.map((opt) => (
                                             <button
                                                 key={opt.id}
                                                 type="button"
                                                 onClick={() => setPickSlot(opt.id)}
                                                 className={cn(
-                                                    "rounded py-1.5 text-[11px] font-bold transition",
+                                                    "rounded py-1.5 px-1 text-[11px] font-bold transition truncate active:scale-[0.98]",
                                                     pickSlot === opt.id
-                                                        ? "bg-white/14 text-white"
+                                                        ? "bg-white/14 text-white ring-1 ring-inset ring-white/15"
                                                         : "text-[#8a94a6] hover:text-white"
                                                 )}
                                             >
@@ -364,10 +384,6 @@ export function DraftAssistant() {
                     <section className="surface-panel overflow-hidden rounded-lg">
                         <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                             <div className="flex items-center gap-2 min-w-0">
-                                <span
-                                    className="h-3.5 w-1 rounded-full bg-rose-400 shrink-0"
-                                    aria-hidden="true"
-                                />
                                 <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white truncate">
                                     Papan Draft 5v5
                                 </h2>
@@ -613,7 +629,7 @@ export function DraftAssistant() {
                             </div>
 
                             {/* Scrollable Hero Grid */}
-                            <div className="max-h-72 md:max-h-96 overflow-y-auto custom-scrollbar pr-1">
+                            <div className="max-h-64 lg:max-h-64 xl:max-h-80 overflow-y-auto custom-scrollbar pr-1">
                                 <div className="grid grid-cols-2 xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-1.5">
                                     {filteredPickerHeroes.map((hero) => {
                                         const isEnemy = enemySlugs.includes(hero.slug);

@@ -356,33 +356,28 @@ export function TierBoard() {
                 </div>
             </div>
 
-            {/* Info Aturan Battlefield & Penyesuaian Skill per Rank */}
-            <div
-                className={cn(
-                    "rounded-lg border px-3 py-2 text-[11px] leading-snug flex flex-col sm:flex-row sm:items-center justify-between gap-2",
-                    activeRankMeta.isHonorBattlefield
-                        ? "border-role-gold/35 bg-role-gold/8 text-[#eceff6]"
-                        : "border-white/8 bg-[#0b0e16] text-[#aeb7c8]"
-                )}
-            >
-                <div className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                            className={cn(
-                                "rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase",
-                                activeRankMeta.isHonorBattlefield
-                                    ? "bg-role-gold/20 text-role-gold"
-                                    : "bg-white/10 text-white"
-                            )}
-                        >
-                            {activeRankMeta.label}
-                        </span>
-                        <span className="font-mono text-[10px] text-[#8d97aa]">
-                            {activeRankMeta.range} · {activeRankMeta.banRule}
-                        </span>
-                    </div>
-                    <p>{activeRankMeta.battlefieldNote} {activeRankMeta.skillNote}</p>
+            {/* Ringkasan Singkat Rank Aktif */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/8 bg-[#0b0e16] px-3 py-2 text-[11px] text-[#9aa5b8]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                        className={cn(
+                            "rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase",
+                            activeRankMeta.isHonorBattlefield
+                                ? "bg-role-gold/15 text-role-gold"
+                                : "bg-white/10 text-white"
+                        )}
+                    >
+                        {activeRankMeta.label}
+                    </span>
+                    <span className="font-mono text-[10px] text-[#c5cddb]">
+                        {activeRankMeta.range.replace(/\s*\(bigrank \d+\)/gi, "")} · {activeRankMeta.banRule}
+                    </span>
                 </div>
+                {activeRankMeta.isHonorBattlefield && (
+                    <span className="font-mono text-[10px] text-role-gold/90">
+                        Honor Battlefield · Gold Lane +60%
+                    </span>
+                )}
             </div>
 
             {filteredHeroes.length === 0 ? (
