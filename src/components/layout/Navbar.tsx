@@ -150,7 +150,7 @@ export function Navbar() {
                         <Link
                             href="/battlefield?tab=patch"
                             className="hidden xl:inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/4 px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#aeb7c9] transition hover:border-white/25 hover:text-white"
-                            title="Lihat Catatan Patch 2.2.23"
+                            title={"Lihat Catatan Patch " + SYNC_INFO.patchVersion}
                         >
                             
                             <span>Patch {SYNC_INFO.patchVersion}</span>

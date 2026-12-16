@@ -205,7 +205,7 @@ export function HeroCatalog() {
                                 )}
                             >
                                 <Flame className="h-3 w-3" />
-                                <span>2.2.23</span>
+                                <span>2.2.38</span>
                             </button>
 
                             <div className="relative flex-1 md:w-48 min-w-0">

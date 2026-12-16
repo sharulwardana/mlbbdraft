@@ -286,7 +286,7 @@ export function TierBoard() {
                         )}
                     >
                         <Flame className="h-3 w-3" />
-                        <span>2.2.23</span>
+                        <span>2.2.38</span>
                     </button>
 
                     <div className="relative flex-1 min-w-36 xl:flex-none xl:w-44">

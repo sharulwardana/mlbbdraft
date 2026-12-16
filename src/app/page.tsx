@@ -39,24 +39,24 @@ type RankBracket = "glory" | "mythic";
 
 const PATCH_HIGHLIGHTS = [
   {
-    tag: "REVAMP",
-    label: "Popol & Kupa: tunggangi Kupa (+250 SPD)",
-    href: "/heroes/popol-kupa",
-  },
-  {
-    tag: "ITEM",
-    label: "Antique Cuirass +8% · Chastise Pauldron 80%",
-    href: "/battlefield?tab=items",
+    tag: "NEW",
+    label: "Dori (Mage): Hero #134 Season 43",
+    href: "/heroes/dori",
   },
   {
     tag: "SPELL",
-    label: "Sprint CD 75 dtk · Concussive -50% minion",
-    href: "/battlefield?tab=patch",
+    label: "Retribution baru: 1.000 + 200 × menit match",
+    href: "/battlefield?tab=emblems",
+  },
+  {
+    tag: "JUNGLE",
+    label: "Proteksi invasi jungle naik 2 → 5 menit pertama",
+    href: "/battlefield?tab=map",
   },
   {
     tag: "MAP",
-    label: "Gold Lane +60% · Healing Turtle & Golden Turret",
-    href: "/battlefield?tab=map",
+    label: "EXP Lane naik · Turtle +Adaptive Attack (25 + 3/lvl)",
+    href: "/battlefield?tab=patch",
   },
 ];
 
@@ -248,10 +248,10 @@ export default function HomePage() {
                     ? "border-role-gold/50 bg-role-gold/15 text-role-gold"
                     : "border-white/10 bg-[#080a0f] text-[#8a94a6] hover:text-white"
                 )}
-                title="Filter hero yang disesuaikan di Patch 2.2.23"
+                title="Filter hero yang disesuaikan di Patch 2.2.38"
               >
                 <Flame className="h-3 w-3" />
-                <span>2.2.23</span>
+                <span>2.2.38</span>
               </button>
 
               <div className="relative flex-1 xl:w-48 shrink-0">

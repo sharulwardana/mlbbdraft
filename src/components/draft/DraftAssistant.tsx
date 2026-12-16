@@ -255,7 +255,7 @@ export function DraftAssistant() {
                                     onClick={loadPresetScenario}
                                     className="rounded border border-role-mid/35 bg-role-mid/10 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-role-mid transition hover:bg-role-mid/20"
                                 >
-                                    Simulasi 2.2.23
+                                    Simulasi 2.2.38
                                 </button>
                                 {(enemySlugs.length > 0 || allySlugs.length > 0 || bannedSlugs.length > 0) && (
                                     <button

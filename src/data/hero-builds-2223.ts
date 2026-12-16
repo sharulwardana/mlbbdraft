@@ -12,101 +12,170 @@ export interface Patch2223HeroMeta {
 }
 
 export const PATCH_2223_HERO_META: Record<string, Patch2223HeroMeta> = {
-    "popol-kupa": {
-        status: "Revamp",
-        summary:
-            "Revamp + Hotfix 2 Des: Skill 2 bisa menaiki Kupa (Shield 350 flat & hapus slow), damage Spear/Bite naik (150–210 / 100–160), trap S3 maks 4, & Ultimate We Are Angry! (9s Alpha Wolf).",
+    "dori": {
+        "status": "New",
+        "summary": "Hero baru #134 (Shepherd of Smiles): Mage pembawa bendera dengan pasif Merry Mark, shield + knockback S1, slow cincin S2, dan stun area Ultimate."
     },
-    xavier: {
-        status: "Buff",
-        summary:
-            "Damage Skill 2 dipindah langsung ke aktivasi Mystic Field (440 + 1.3 MP) + kelancaran mobilitas.",
+    "ruby": {
+        "status": "Buff",
+        "summary": "Perubahan besar 2.2.38: CD Ultimate turun 40-30s -> 36-24s, scaling level S1 naik; base damage awal S2 naik 60 -> 85 (rasio Phys ATK 55% -> 35%)."
     },
-    lunox: {
-        status: "Buff",
-        summary:
-            "Scaling pasif Dreamland Twist ditingkatkan; buff damage Chaos Assault early & responsivitas Ultimate.",
+    "lancelot": {
+        "status": "Buff",
+        "summary": "Perubahan besar 2.2.38: CD S1 turun 14-10s -> 10-8s, CD Ult turun 36-28s -> 27-21s, base damage S2 naik 220-370 -> 220-420 (bonus pasif khusus skill & Basic Attack)."
     },
-    freya: {
-        status: "Buff",
-        summary:
-            "Hotfix 2 Des: Damage Valkyrie Slash ke creep naik 50% → 70% (setelah penyesuaian Ulti CD 60–44s & +30 Move SPD di 2.2.23).",
+    "argus": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Scaling damage skill per level ditingkatkan untuk power spike mid-late game EXP Lane."
     },
-    aldous: {
-        status: "Buff",
-        summary:
-            "Cooldown Skill 2 distandarisasi menjadi 8 detik di semua level; Damage Reduction 30%–55%.",
+    "uranus": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Penyesuaian scaling damage skill per level sejalan dengan pembaruan tempo EXP Lane."
     },
-    kaja: {
-        status: "Buff",
-        summary:
-            "Optimasi keandalan suppress Ultimate Divine Binding saat teamfight.",
+    "lukas": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Scaling skill mid-late game diperkuat untuk daya saing di EXP Lane."
     },
-    melissa: {
-        status: "Buff",
-        summary:
-            "Rollback sebagian nerf lama untuk mengembalikan potensi scaling Gold Lane.",
+    "aldous": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Scaling damage per level skill ditingkatkan untuk performa mid-late game."
     },
-    franco: {
-        status: "Buff",
-        summary:
-            "Hotfix 2 Des: CD Iron Hook turun 15–11s → 14–10s, Mana Cost turun 95–145, & regen pasif di luar kombat digandakan menjadi 2% Max HP/detik.",
+    "x-borg": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Scaling damage skill per level ditingkatkan untuk kontrol EXP Lane."
     },
-    joy: {
-        status: "Buff",
-        summary:
-            "Hotfix 2 Des: Cooldown Skill 2 Meow, Rhythm of Joy! turun dari 8 detik menjadi 7 detik.",
+    "silvanna": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling skill mid-late game di EXP Lane."
     },
-    mathilda: {
-        status: "Buff",
-        summary:
-            "Hotfix 2 Des: Base Damage Skill 1 (Soul Bloom) melonjak 275–500 → 365–665 dengan Decay Ratio turun 40% → 30%.",
+    "yu-zhong": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling damage skill per level untuk dominasi teamfight mid-late game."
     },
-    gloo: {
-        status: "Nerf",
-        summary:
-            "Durasi immobilize Skill 1 dipangkas (0.8s → 0.6s) serta pengurangan damage ledakan dan sticky control.",
+    "phoveus": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Scaling damage per level skill dinaikkan di EXP Lane."
     },
-    masha: {
-        status: "Nerf",
-        summary:
-            "Base damage, HP regen, dan efek slow diturunkan untuk meredam dominasi flex EXP/Roam.",
+    "edith": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Scaling skill per level ditingkatkan untuk transisi mid-late game."
     },
-    atlas: {
-        status: "Nerf",
-        summary:
-            "Penyesuaian jeda dan cooldown chain CC Ultimate Fatal Links di teamfight.",
+    "arlott": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling damage skill per level di EXP Lane."
     },
-    karrie: {
-        status: "Adjust",
-        summary:
-            "Skill 1 difokuskan ke kontrol area & slow + hotfix 2 Des perbaikan bug scaling damage Skill 2 per level & teks pasif.",
+    "sora": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling skill mid-late game."
     },
-    lukas: {
-        status: "Adjust",
-        summary:
-            "Penyeimbangan durabilitas frontline dan damage berkelanjutan di EXP Lane.",
+    "alice": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling skill per level untuk teamfight mid-late game."
     },
-    uranus: {
-        status: "Adjust",
-        summary:
-            "Penyesuaian tipe damage dan kestabilan sustain pasif Radiance.",
+    "zilong": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling skill untuk potensi duel & split-push mid-late game."
     },
-    kagura: {
-        status: "Adjust",
-        summary:
-            "Optimasi visual dan kelancaran respons kontrol payung Seimei.",
+    "chou": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Scaling damage skill per level ditingkatkan di EXP Lane."
     },
-    hirara: {
-        status: "New",
-        summary:
-            "Hero Assassin terbaru (#133): mekanik dua kipas tanpa Skill 2 biasa, dengan kombo invincible Falling Maple & Infernal Torrent.",
+    "lapu-lapu": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling skill per level untuk burst teamfight mid-late game."
     },
-    marcel: {
-        status: "New",
-        summary:
-            "Support crowd-control area Golden Hour (#132) dengan prioritas ban sangat tinggi di Mythical Glory+.",
+    "jawhead": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Scaling damage skill per level ditingkatkan."
     },
+    "thamuz": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Scaling skill per level diperkuat untuk duel EXP Lane."
+    },
+    "minsitthar": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling damage skill per level."
+    },
+    "guinevere": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling damage kombo skill per level di EXP Lane."
+    },
+    "esmeralda": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling skill mid-late game di EXP Lane."
+    },
+    "terizla": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling damage skill per level untuk teamfight."
+    },
+    "benedetta": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan scaling damage skill per level untuk rotasi & skirmish EXP Lane."
+    },
+    "melissa": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Bonus pengurangan CD Skill 1 (sebelumnya khusus Mythical Honor) kini berlaku permanen di semua rank + penguatan laning."
+    },
+    "wanwan": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan performa Gold Lane di Season 43."
+    },
+    "natan": {
+        "status": "Buff",
+        "summary": "Buff Patch 2.2.38: Peningkatan performa scaling Magic Marksman di Season 43."
+    },
+    "masha": {
+        "status": "Nerf",
+        "summary": "Perubahan besar 2.2.38: Mobilitas, CC, & Resilience saat Feral dipangkas dan kehilangan bar HP tidak lagi me-reset cooldown skill (ditukar laning & clear wave lebih kuat)."
+    },
+    "barats": {
+        "status": "Nerf",
+        "summary": "Nerf Patch 2.2.38: Meski mendapat penyesuaian scaling level EXP, beberapa atribut lain dikurangi untuk menyeimbangkan dominasinya."
+    },
+    "paquito": {
+        "status": "Nerf",
+        "summary": "Nerf Patch 2.2.38: Cooldown Ultimate dinaikkan dari 15-12 detik menjadi 18-12 detik."
+    },
+    "cici": {
+        "status": "Nerf",
+        "summary": "Nerf Patch 2.2.38: Nilai dasar disesuaikan turun untuk mengimbangi kenaikan scaling per level EXP Lane."
+    },
+    "nolan": {
+        "status": "Nerf",
+        "summary": "Nerf Patch 2.2.38: Damage early hingga mid game dipangkas untuk meredam dominasi jungle."
+    },
+    "obsidia": {
+        "status": "Nerf",
+        "summary": "Nerf Patch 2.2.38: Base Physical Attack turun 120 -> 112 dan damage Skill 1 dikurangi."
+    },
+    "kalea": {
+        "status": "Nerf",
+        "summary": "Nerf Patch 2.2.38: Base damage Skill 1 turun dari 200-450 menjadi 150-400."
+    },
+    "freya": {
+        "status": "Adjust",
+        "summary": "Adjust Patch 2.2.38: Scaling damage per level skill dinaikkan sambil menyeimbangkan atribut dasar."
+    },
+    "dyrroth": {
+        "status": "Adjust",
+        "summary": "Adjust Patch 2.2.38: Penyesuaian distribusi damage awal vs scaling level skill di EXP Lane."
+    },
+    "sun": {
+        "status": "Adjust",
+        "summary": "Adjust Patch 2.2.38: Penyesuaian keseimbangan laning & scaling di Season 43."
+    },
+    "fredrinn": {
+        "status": "Adjust",
+        "summary": "Adjust Patch 2.2.38: Penyesuaian performa frontline terhadap perubahan tempo EXP Lane & Jungle."
+    },
+    "angela": {
+        "status": "Adjust",
+        "summary": "Adjust Patch 2.2.38: Penyesuaian mekanik support di Season 43."
+    },
+    "khufra": {
+        "status": "Adjust",
+        "summary": "Adjust Patch 2.2.38: Enhanced Basic Attack kini langsung terpakai saat dilancarkan."
+    }
 };
 
 export interface HeroArchetypeConfig {
@@ -199,7 +268,7 @@ const CRIT_MARKSMAN_CONFIG: HeroArchetypeConfig = {
         mainEmblem: "Custom Marksman Emblem",
         talents: ["Fatal", "Weapon Master", "Quantum Charge"],
         battleSpells: ["Flicker", "Sprint", "Purify"],
-        note: "Buff Sprint 75 detik di Patch 2.2.23 sangat ideal untuk kiting bagi Marksman tanpa dash.",
+        note: "Buff Sprint 75 detik di Patch 2.2.38 sangat ideal untuk kiting bagi Marksman tanpa dash.",
     },
 };
 
@@ -283,7 +352,7 @@ const CDR_POKE_MAGE_CONFIG: HeroArchetypeConfig = {
         mainEmblem: "Custom Mage Emblem",
         talents: ["Inspire", "Bargain Hunter", "Impure Rage"],
         battleSpells: ["Flicker", "Sprint", "Purify"],
-        note: "Cooldown Sprint 75 detik di Patch 2.2.23 memberi opsi kabur lebih sering dari kejaran Fighter/Assassin.",
+        note: "Cooldown Sprint 75 detik di Patch 2.2.38 memberi opsi kabur lebih sering dari kejaran Fighter/Assassin.",
     },
 };
 
@@ -372,7 +441,26 @@ const SETTER_TANK_CONFIG: HeroArchetypeConfig = {
 };
 
 export const HERO_ARCHETYPE_OVERRIDES: Record<string, HeroArchetypeConfig> = {
-    // Patch 2.2.23 Headline Hero Revamp & New Heroes
+    "dori": {
+        damageType: "magic",
+        specialty: ["Burst", "Crowd Control"],
+        tags: ["poke-range", "heavy-cc", "burst-damage"],
+        strongAgainstTags: ["tanky-frontline", "poke-range"],
+        weakAgainstTags: ["dive-assassin", "high-mobility"],
+        build: {
+            label: "Patch 2.2.38 Area Control & Burst",
+            description: "Fokus Cooldown Reduction, Magic Penetration, dan kontrol area teamfight untuk memaksimalkan kombo skill.",
+            itemSlugs: ["magic-shoes", "enchanted-talisman", "glowing-wand", "wishing-lantern", "divine-glaive", "blood-wings"],
+            situationalSlugs: ["winter-crown", "holy-crystal", "ice-queen-wand"],
+        },
+        emblem: {
+            mainEmblem: "Custom Mage Emblem",
+            talents: ["Inspire", "Bargain Hunter", "Impure Rage"],
+            battleSpells: ["Flicker", "Sprint", "Purify"],
+            note: "Jaga jarak di belakang frontline, picu kombo mark/CC saat musuh berkumpul, dan simpan Flicker untuk menghindari dive Assassin.",
+        },
+    },
+    // Patch 2.2.38 Headline Hero Revamp & New Heroes
     "popol-kupa": {
         damageType: "physical",
         specialty: ["Burst Traps", "Turret Push", "Mounted Escape"],
@@ -380,7 +468,7 @@ export const HERO_ARCHETYPE_OVERRIDES: Record<string, HeroArchetypeConfig> = {
         strongAgainstTags: ["poke-range", "dive-assassin"],
         weakAgainstTags: ["burst-damage", "heavy-cc"],
         build: {
-            label: "Revamp 2.2.23 Burst & Mobility",
+            label: "Revamp Burst & Mobility",
             description:
                 "Kupa mewarisi 100% atribut & efek equipment Popol; fokus Physical Attack tinggi + Malefic Gun untuk kiting.",
             itemSlugs: [
@@ -918,7 +1006,7 @@ export const HERO_ARCHETYPE_OVERRIDES: Record<string, HeroArchetypeConfig> = {
     kalea: SETTER_TANK_CONFIG,
     chip: SETTER_TANK_CONFIG,
 
-    // === Auto-Synced Meta Archetypes (Patch 2.2.23a) ===
+    // === Auto-Synced Meta Archetypes (Patch 2.2.38a) ===
     harley: {
         "damageType": "magic",
         "specialty": [

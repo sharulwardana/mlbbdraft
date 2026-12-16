@@ -2,6 +2,51 @@ import { PatchAdjustment } from "@/types/mlbb";
 
 export const PATCH_ADJUSTMENTS: PatchAdjustment[] = [
     {
+        id: "p2238-new-hero",
+        version: "Patch 2.2.38",
+        date: "16 Des 2026 (S43)",
+        title: "Hero Baru (#134): Dori - Shepherd of Smiles (Mage)",
+        category: "hero-buff",
+        impact: "High",
+        summary: "Season 43 Whimsical Tour menghadirkan Mage pembawa bendera Dori dengan mekanik mark Merry Mark, shield + knockback, dan kontrol cincin area.",
+        details: [
+            "Pasif (Merry Mark): Skill Dori menandai lawan; serangan skill berikutnya meledakkan tanda untuk bonus Magic Damage + tambahan Movement Speed tiap cast.",
+            "Skill 1 (Timid Courage): Memberikan Shield sekaligus damage dan efek knockback ke musuh di sekitar.",
+            "Skill 2 (Banner Twirl) & Ultimate (Starlit Parade): Menggelar cincin magic berjarak menengah (slow) dan cincin besar (stun area).",
+        ],
+    },
+    {
+        id: "p2238-hero-balance",
+        version: "Patch 2.2.38",
+        date: "16 Des 2026 (S43)",
+        title: "40 Penyesuaian Hero: Ruby & Lancelot Buff, Masha Nerf, Scaling EXP Lane",
+        category: "hero-buff",
+        impact: "High",
+        summary: "Total 27 Buff, 7 Nerf, dan 6 Adjust untuk mengangkat scaling mid-late game Fighter EXP Lane serta menyeimbangkan hero meta dominan.",
+        details: [
+            "Perubahan Besar (Buff): CD Ultimate Ruby turun 40-30s -> 36-24s & scaling S1 naik; CD S1 Lancelot turun 14-10s -> 10-8s, CD Ult 36-28s -> 27-21s, & base damage S2 naik 220-370 -> 220-420.",
+            "Perubahan Besar (Nerf): Mobilitas, CC, & Resilience Feral Masha dipangkas dan kehilangan bar HP tidak lagi me-reset cooldown skill (diganti laning & clear wave lebih kuat).",
+            "Nerf Meta Lain (7 Hero): Masha, Barats, Paquito (CD Ult 15-12s -> 18-12s), Cici, Nolan (damage early-mid turun), Obsidia (Base Phys ATK 120 -> 112 & S1 turun), Kalea (S1 200-450 -> 150-400).",
+            "Buff Massal EXP & Gold (27 Hero): Ruby, Lancelot, Argus, Uranus, Lukas, Aldous, X.Borg, Silvanna, Yu Zhong, Phoveus, Edith, Arlott, Sora, Alice, Zilong, Chou, Lapu-Lapu, Jawhead, Thamuz, Minsitthar, Guinevere, Esmeralda, Terizla, Benedetta, Melissa (bonus Honor kini di semua rank), Wanwan, Natan.",
+            "Adjust (6 Hero): Freya, Dyrroth, Sun, Fredrinn, Angela, Khufra (Enhanced Basic Attack langsung terpakai saat dilancarkan).",
+        ],
+    },
+    {
+        id: "p2238-battlefield-jungle",
+        version: "Patch 2.2.38",
+        date: "16 Des 2026 (S43)",
+        title: "Battlefield S43: Retribution, Jungle Blessing, Golden Turret & Mythical Honor",
+        category: "battlefield",
+        impact: "High",
+        summary: "Pembaruan besar mekanisme medan tempur: EXP Lane dinaikkan, invasi jungle dibatasi 5 menit, Golden Turret memakai Hybrid Defense, dan rotasi Mythical Honor diganti ke Ixia.",
+        details: [
+            "Retribution & Jungle Blessing: Damage Retribution diubah ke 1.000 + 200 x menit match. Bonus +60% creep setelah menit 5 dihapus; Blessing kini memberi +2 Adaptive Attack atau +25 Max HP per kill/assist (maks. 40 stack).",
+            "Proteksi Jungle & Turtle: Proteksi invasi jungle musuh (+20% damage diterima) diperpanjang 2 -> 5 menit pertama. Shield Turtle memberi bonus Adaptive Attack (25 + 3 x level).",
+            "Golden Turret & Comeback: Tambahan HP Inner/Base Turret dihapus dan diganti Hybrid Defense yang menipis hingga mendekati nol sekitar menit ke-20; perhitungan bounty & waktu respawn 18 menit awal disesuaikan.",
+            "Mythical Honor Battlefield: Melissa dihapus (bonus berlaku di semua rank); digantikan penyesuaian Ixia dengan CD Skill 2 turun 11-9 dtk -> 9-7 dtk.",
+        ],
+    },
+    {
         id: "p2223-popol-revamp",
         version: "Patch 2.2.23 / 2.2.23a",
         date: "Nov–Des 2026 (S42)",

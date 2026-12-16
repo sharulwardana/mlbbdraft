@@ -126,7 +126,7 @@ export function ItemEncyclopedia({
                                 )}
                             >
                                 <Flame className="h-3 w-3" />
-                                <span>2.2.23</span>
+                                <span>2.2.38</span>
                             </button>
 
                             <button

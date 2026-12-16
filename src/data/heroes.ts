@@ -2197,8 +2197,8 @@ export const RANK_BRACKET_META: Record<
         range: "25-49 Bintang (bigrank 8)",
         isHonorBattlefield: true,
         banRule: "10 Ban Penuh · Honor Battlefield",
-        battlefieldNote: "Mythical Honor Battlefield aktif: Bonus Gold Siege Minion Gold Lane naik 40% → 60% di early game (Patch 2.2.23).",
-        skillNote: "Penyesuaian skill khusus rank tinggi aktif (termasuk Buff CD S1 Melissa 4,5-3 dtk → 4-2,5 dtk; Edith sudah di-revert standar di 2.2.16).",
+        battlefieldNote: "Mythical Honor Battlefield aktif (Patch 2.2.38): Bonus Gold Siege Minion Gold Lane +60% di early game & penyesuaian hero khusus Honor.",
+        skillNote: "Penyesuaian skill khusus Honor (Patch 2.2.38): CD Skill 2 Ixia turun 11-9 dtk -> 9-7 dtk (Melissa dihapus karena buff-nya kini berlaku di semua rank).",
     },
     glory: {
         label: "Glory & Immortal",
@@ -2207,7 +2207,7 @@ export const RANK_BRACKET_META: Record<
         isHonorBattlefield: true,
         banRule: "10 Ban Penuh · Honor Battlefield",
         battlefieldNote: "Mythical Honor Battlefield aktif (API resmi Moonton menggabungkan statistik Glory & Immortal di bigrank 9): Siege Gold Lane +60% di early game.",
-        skillNote: "Penyesuaian skill khusus rank tinggi aktif (Melissa S1 Buff) dengan prioritas ban ekstrem pada hero makro & mobilitas tinggi.",
+        skillNote: "Penyesuaian skill khusus Honor (Patch 2.2.38): CD Skill 2 Ixia 11-9 dtk -> 9-7 dtk, dengan prioritas ban ekstrem pada hero makro & mobilitas tinggi.",
     },
 };
 
@@ -2233,7 +2233,7 @@ export const HERO_RANK_STATS: Record<
 );
 
 export const SYNC_INFO = {
-    patchVersion: OFFICIAL_SYNC.patchVersion ?? "2.2.23",
+    patchVersion: OFFICIAL_SYNC.patchVersion ?? "2.2.38",
     syncedAt: OFFICIAL_SYNC.syncedAt,
     heroCount: HEROES.length,
 };

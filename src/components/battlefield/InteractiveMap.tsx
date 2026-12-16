@@ -412,7 +412,7 @@ export function InteractiveMap() {
                                         </span>
                                         {node.patchTag && (
                                             <span className="rounded bg-role-gold/20 px-1 py-0.25 font-mono text-[8px] font-bold text-role-gold shrink-0">
-                                                2.2.23
+                                                2.2.38
                                             </span>
                                         )}
                                     </button>

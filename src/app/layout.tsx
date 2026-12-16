@@ -26,9 +26,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MLBBDRAFT — MLBB Patch 2.2.23 Meta Tracker, Draft 5v5 & Build Database",
+  title: "MLBBDRAFT — MLBB Patch 2.2.38 Meta Tracker, Draft 5v5 & Build Database",
   description:
-    "Database statistik meta Mobile Legends Patch 2.2.23, tier list Mythical Glory+, simulasi draft counter 5v5, build item & emblem resmi, serta peta taktis Sanctum Island.",
+    "Database statistik meta Mobile Legends Patch 2.2.38, tier list Mythical Glory+, simulasi draft counter 5v5, build item & emblem resmi, serta peta taktis Sanctum Island.",
 };
 
 export const viewport: Viewport = {

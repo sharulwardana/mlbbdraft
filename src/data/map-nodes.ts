@@ -14,7 +14,7 @@ export const MATCH_TIMELINE: MatchMilestone[] = [
         phase: "Early",
         title: "Buff & Minion Pertama",
         detail:
-            "Purple & Orange Buff muncul. Roamer bantu cek invasi atau bantu Mid clear wave pertama.",
+            "Purple & Orange Buff muncul. Patch 2.2.38: Proteksi invasi jungle musuh (+20% damage diterima) kini aktif selama 5 menit pertama.",
         accent: "text-sky-300 border-sky-400/35 bg-sky-400/12",
     },
     {
@@ -30,7 +30,7 @@ export const MATCH_TIMELINE: MatchMilestone[] = [
         phase: "Early",
         title: "Healing Turtle Pertama",
         detail:
-            "Patch 2.2.23: Hadiah Gold & EXP Turtle dinaikkan setara 1 wave minion. Turtle sekutu ikut mendorong lane dan memulihkan HP sekitar.",
+            "Patch 2.2.38: Hadiah Turtle setara 1 wave minion dengan bonus Adaptive Attack 25 + 3 × level untuk membantu teamfight early.",
         accent: "text-emerald-300 border-emerald-400/35 bg-emerald-400/12",
     },
     {
@@ -90,9 +90,9 @@ export const MAP_NODES: MapNode[] = [
         y: 60.5,
         spawnTime: "02:00 (Hingga menit 08:00)",
         respawnTime: "2 menit (maks. 3 kali spawn)",
-        patchTag: "2.2.23 Buff",
+        patchTag: "2.2.38 Adjust",
         effect:
-            "[Patch 2.2.23] Tidak lagi memberi shield pribadi: Turtle sekutu muncul mendorong lane terlemah sambil memulihkan HP rekan sekitar. Hadiah Gold & EXP dinaikkan setara 1 wave minion.",
+            "[Patch 2.2.38] Turtle sekutu mendorong lane terlemah, memulihkan HP rekan sekitar, memberi hadiah setara 1 wave minion, serta bonus Adaptive Attack (25 + 3 × level).",
         proTip:
             "Setup semak 15 detik sebelum spawn. Karena nilai Gold/EXP kini setara 1 wave, jangan biarkan musuh mengambil Healing Turtle secara gratis.",
     },
@@ -107,7 +107,7 @@ export const MAP_NODES: MapNode[] = [
         effect:
             "Mengurangi Cooldown skill 10%, memangkas konsumsi Mana 60% & Energi 25%, serta memulihkan HP tiap eliminasi unit.",
         proTip:
-            "Wajib mutlak bagi Assassin berbasis energi seperti Ling, Fanny, Hayabusa, dan Hirara. Invasi di menit awal jika komposisi tim unggul level 1.",
+            "Wajib bagi Assassin energi seperti Ling, Fanny, Hayabusa, dan Hirara. Patch 2.2.38: Hati-hati menginvasi sebelum menit 05:00 karena proteksi jungle musuh (+20% damage masuk) aktif lebih lama."
     },
     {
         id: "orange-buff",
@@ -170,8 +170,9 @@ export const MAP_NODES: MapNode[] = [
         y: 74.5,
         spawnTime: "Wave pertama tiba ±00:25",
         respawnTime: "Tiap 30 detik (Siege bonus EXP)",
+        patchTag: "2.2.38 Buff",
         effect:
-            "Minion gerobak memberikan ekstra EXP hingga menit 05:00 agar Fighter mencapai level 4 tepat saat Turtle pertama. (Concussive Blast kini -50% damage ke minion).",
+            "[Patch 2.2.38] Perolehan EXP di EXP Lane ditingkatkan sementara EXP Jungler disesuaikan agar Fighter mencapai level & power spike lebih cepat saat kontes Turtle.",
         proTip:
             "Dengan nerf Concussive Blast di Patch 2.2.23, Fighter kembali unggul clear wave atas Tank. Menangkan prioritas wave pada 01:40 untuk mengunci sungai Turtle.",
     },
@@ -183,9 +184,9 @@ export const MAP_NODES: MapNode[] = [
         y: 38.8,
         spawnTime: "Aktif 00:00 – 05:00",
         respawnTime: "Tidak respawn setelah hancur",
-        patchTag: "2.2.23 Adjust",
+        patchTag: "2.2.38 Adjust",
         effect:
-            "[Patch 2.2.23] Base Turret HP naik 1.000 → 2.000; Team Gold saat menghancurkan Outer Turret disesuaikan 100 → 90, dan Inner Turret 140 → 120 agar ruang comeback tetap terjaga.",
+            "[Patch 2.2.38] Tambahan HP pada Inner & Base Turret dihapus dan diganti Hybrid Defense yang berkurang bertahap hingga mendekati nol sekitar menit ke-20.",
         proTip:
             "Saat lawan recall atau tereliminasi di Gold Lane, cicil Gold Plate sebelum menit 05:00 untuk menciptakan keunggulan ekonomi tim.",
     },

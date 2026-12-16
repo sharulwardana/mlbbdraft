@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { SYNC_INFO } from "@/data/heroes";
 import { PatchStatus } from "@/types/mlbb";
 
 const STATUS_STYLE: Record<PatchStatus, { label: string; cls: string }> = {
@@ -31,7 +32,7 @@ export function PatchBadge({
                 meta.cls,
                 className
             )}
-            title={"Patch 2.2.23: " + status}
+            title={"Patch " + SYNC_INFO.patchVersion + ": " + status}
         >
             {meta.label}
         </span>

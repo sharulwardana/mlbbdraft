@@ -144,4 +144,5 @@ export const HERO_ROSTER: HeroRosterEntry[] = [
     { id: 131, slug: "sora", name: "Sora", classes: ["Fighter", "Assassin"], roles: ["exp", "jungle"], releaseYear: 2025, defaultTier: "S" },
     { id: 132, slug: "marcel", name: "Marcel", classes: ["Support"], roles: ["roam"], releaseYear: 2026, defaultTier: "S+" },
     { id: 133, slug: "hirara", name: "Hirara", classes: ["Assassin"], roles: ["jungle"], releaseYear: 2026, defaultTier: "S+" },
+    { id: 134, slug: "dori", name: "Dori", classes: ["Mage"], roles: ["mid"], releaseYear: 2026 },
 ];

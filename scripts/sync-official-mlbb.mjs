@@ -631,7 +631,7 @@ async function main() {
 
     const payload = {
         syncedAt: new Date().toISOString(),
-        patchVersion: "2.2.23",
+        patchVersion: "2.2.38",
         lanes: localLanes,
         heroes: parsedHeroes.sort((a, b) => a.id - b.id),
     };

@@ -380,7 +380,8 @@ export const BATTLE_SPELLS: Record<string, BattleSpell> = {
         name: "Retribution",
         image: "/images/spells/retribution.png",
         cooldown: "35 dtk",
-        usage: "Wajib untuk Jungler mengamankan Buff, Turtle, dan Lord.",
+        patchNote: "Adjust 2.2.38",
+        usage: "[Patch 2.2.38] Wajib untuk Jungler. Damage Retribution kini berskala 1.000 + 200 × menit match untuk mengamankan Buff, Turtle, dan Lord.",
     },
     Aegis: {
         id: "Aegis",
