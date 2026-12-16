@@ -9,15 +9,13 @@ import { cn } from "@/lib/utils";
 
 export function MobileBottomNav() {
     const pathname = usePathname();
-    const [hidden, setHidden] = useState(false);
+    // Derived visibility: when pathname changes, dock automatically reappears without setState in effect.
+    const [hiddenForPath, setHiddenForPath] = useState<string | null>(null);
     const lastY = useRef(0);
+    const hidden = hiddenForPath === pathname;
 
     useEffect(() => {
-        setHidden(false);
         lastY.current = window.scrollY;
-    }, [pathname]);
-
-    useEffect(() => {
         const onScroll = () => {
             const y = window.scrollY;
             const delta = y - lastY.current;
@@ -25,18 +23,18 @@ export function MobileBottomNav() {
                 window.innerHeight + y >= document.documentElement.scrollHeight - 28;
 
             if (y < 48 || nearBottom) {
-                setHidden(false);
-            } else if (delta > 10 && y > 96) {
-                setHidden(true);
+                setHiddenForPath(null);
+            } else if (delta > 12 && y > 100) {
+                setHiddenForPath(pathname);
             } else if (delta < -8) {
-                setHidden(false);
+                setHiddenForPath(null);
             }
             lastY.current = y;
         };
 
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
-    }, []);
+    }, [pathname]);
 
     return (
         <AnimatePresence>
@@ -44,13 +42,13 @@ export function MobileBottomNav() {
                 <motion.nav
                     key="mobile-floating-nav"
                     aria-label="Navigasi mobile"
-                    initial={{ y: 56, opacity: 0 }}
+                    initial={{ y: 48, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: 56, opacity: 0 }}
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    className="fixed left-0 right-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 mx-auto w-fit lg:hidden"
+                    exit={{ y: 48, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                    className="fixed left-0 right-0 bottom-[calc(0.875rem+env(safe-area-inset-bottom))] z-50 mx-auto w-fit lg:hidden"
                 >
-                    <div className="liquid-glass-dock flex items-center gap-0.5 rounded-full p-1">
+                    <div className="mobile-dock flex items-center gap-0.5 rounded-full p-1">
                         {NAV_LINKS.map((item) => {
                             const Icon = item.icon;
                             const isActive =
@@ -63,23 +61,24 @@ export function MobileBottomNav() {
                                     key={item.href}
                                     href={item.href}
                                     aria-label={item.label}
+                                    aria-current={isActive ? "page" : undefined}
                                     className={cn(
-                                        "relative flex h-9 items-center justify-center rounded-full transition-colors active:scale-95",
+                                        "relative flex h-11 items-center justify-center rounded-full transition-colors active:scale-95",
                                         isActive
-                                            ? "gap-1.5 px-3 text-[#f6d285]"
-                                            : "w-9 text-[#b8c2d6] hover:text-white"
+                                            ? "gap-1.5 px-3.5 text-role-gold"
+                                            : "w-11 text-ink-secondary hover:text-white"
                                     )}
                                 >
                                     {isActive && (
                                         <motion.span
                                             layoutId="mobile-floating-pill"
-                                            transition={{ type: "spring", stiffness: 440, damping: 34 }}
-                                            className="liquid-glass-active absolute inset-0 -z-10 rounded-full"
+                                            transition={{ type: "spring", stiffness: 440, damping: 36 }}
+                                            className="mobile-dock-active absolute inset-0 -z-10 rounded-full"
                                         />
                                     )}
-                                    <Icon className="h-[17px] w-[17px] shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]" />
+                                    <Icon className="h-[18px] w-[18px] shrink-0" />
                                     {isActive && (
-                                        <span className="text-[11px] font-bold tracking-wide whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]">
+                                        <span className="text-[11px] font-semibold tracking-wide whitespace-nowrap">
                                             {item.shortLabel}
                                         </span>
                                     )}

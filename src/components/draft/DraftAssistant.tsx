@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+    AlertTriangle,
     ArrowDown,
     ArrowUpRight,
     Ban,
@@ -24,6 +25,7 @@ import {
     CounterBuildRecommendation,
     analyzeDraftMatchup,
     generateCounterBuildForDraft,
+    hasUnpurifiableCc,
     recommendDraftPicks,
 } from "@/lib/draft-engine";
 import { useDraftStore } from "@/store/useDraftStore";
@@ -73,17 +75,17 @@ const SLOT_OPTIONS_BY_SIDE: Record<PickSide, { id: PickSlot; label: string; shor
 
 const TAG_BADGE_STYLE: Record<DraftRecommendation["tagBadge"], string> = {
     "Meta Rusak / OP": "text-role-gold",
-    "Counter Telak": "text-emerald-400",
+    "Counter Telak": "text-positive",
     "Blind Pick Aman": "text-role-mid",
     "Kombo Tim": "text-role-jungle",
-    "Solid Pick": "text-[#9aa5b8]",
+    "Solid Pick": "text-ink-secondary",
 };
 
 const RATING_COLOR: Record<DraftRecommendation["matchRating"], string> = {
-    "Sangat Cocok": "text-emerald-400",
+    "Sangat Cocok": "text-positive",
     Solid: "text-role-gold",
     Situasional: "text-role-mid",
-    Berisiko: "text-rose-400",
+    Berisiko: "text-enemy",
 };
 
 export function DraftAssistant() {
@@ -109,15 +111,17 @@ export function DraftAssistant() {
 
     const searchParams = useSearchParams();
     const prefillEnemy = searchParams.get("enemy");
+    const handledPrefillRef = useRef<string | null>(null);
     const slotOptions = SLOT_OPTIONS_BY_SIDE[pickSide];
 
     useEffect(() => {
+        if (!prefillEnemy || handledPrefillRef.current === prefillEnemy) return;
+        handledPrefillRef.current = prefillEnemy;
         const latestEnemies = useDraftStore.getState().enemySlugs;
-        if (prefillEnemy && HERO_MAP[prefillEnemy] && !latestEnemies.includes(prefillEnemy)) {
+        if (HERO_MAP[prefillEnemy] && !latestEnemies.includes(prefillEnemy)) {
             toggleEnemyHero(prefillEnemy);
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [prefillEnemy]);
+    }, [prefillEnemy, toggleEnemyHero]);
 
     const [pickerMode, setPickerMode] = useState<"enemy" | "ally" | "ban">("enemy");
     const [pickerSearch, setPickerSearch] = useState("");
@@ -128,6 +132,28 @@ export function DraftAssistant() {
     const threat = useMemo(
         () => analyzeEnemyComposition(enemySlugs),
         [enemySlugs]
+    );
+
+    const enemyHeroes = useMemo(
+        () =>
+            enemySlugs
+                .map((slug) => HERO_MAP[slug])
+                .filter((h): h is NonNullable<typeof h> => Boolean(h)),
+        [enemySlugs]
+    );
+
+    const allyHeroes = useMemo(
+        () =>
+            allySlugs
+                .map((slug) => HERO_MAP[slug])
+                .filter((h): h is NonNullable<typeof h> => Boolean(h)),
+        [allySlugs]
+    );
+
+    // Detect unpurifiable Suppress heroes once at the board level (uses shared engine helper)
+    const suppressEnemies = useMemo(
+        () => enemyHeroes.filter((e) => hasUnpurifiableCc(e)),
+        [enemyHeroes]
     );
 
     const recommendations = useMemo(
@@ -160,22 +186,6 @@ export function DraftAssistant() {
     const visibleRecs = showAllRecs
         ? recommendations.slice(0, 8)
         : recommendations.slice(0, 4);
-
-    const enemyHeroes = useMemo(
-        () =>
-            enemySlugs
-                .map((slug) => HERO_MAP[slug])
-                .filter((h): h is NonNullable<typeof h> => Boolean(h)),
-        [enemySlugs]
-    );
-
-    const allyHeroes = useMemo(
-        () =>
-            allySlugs
-                .map((slug) => HERO_MAP[slug])
-                .filter((h): h is NonNullable<typeof h> => Boolean(h)),
-        [allySlugs]
-    );
 
     const counterPlansBySlug = useMemo(() => {
         const map = new Map<string, CounterBuildRecommendation>();
@@ -220,16 +230,19 @@ export function DraftAssistant() {
                             <p className="truncate text-xs font-bold text-white">
                                 Top {ROLE_META[selectedRole].shortLabel}:{" "}
                                 <span className="text-role-gold">{topPick.hero.name}</span>{" "}
-                                <span className="font-mono text-emerald-400 tabular-nums">
+                                <span className="font-mono text-positive tabular-nums">
                                     {topPick.score}
                                 </span>
                             </p>
-                            <p className="truncate font-mono text-[10px] text-[#848e9f]">
-                                {topPick.tagBadge} · {(enemyHeroes.length > 0 ? counterPlansBySlug.get(topPick.hero.slug)?.battleSpell.spell : topPick.recommendedSpell) ?? topPick.recommendedSpell}
+                            <p className="truncate font-mono text-[10px] text-ink-muted">
+                                {topPick.tagBadge} ·{" "}
+                                {(enemyHeroes.length > 0
+                                    ? counterPlansBySlug.get(topPick.hero.slug)?.battleSpell.spell
+                                    : topPick.recommendedSpell) ?? topPick.recommendedSpell}
                             </p>
                         </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded bg-role-gold px-2 py-1 text-[10px] font-bold uppercase text-[#080a0f] shrink-0">
+                    <span className="inline-flex items-center gap-1 rounded bg-role-gold px-2.5 py-1.5 text-[10px] font-bold uppercase text-[#090a0d] shrink-0">
                         Hasil
                         <ArrowDown className="h-3 w-3" />
                     </span>
@@ -238,30 +251,28 @@ export function DraftAssistant() {
 
             {/* Main Split Grid */}
             <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
-                {/* ==================== KOLOM KIRI: KONFIGURASI & 5v5 BOARD ==================== */}
-                <div className="min-w-0 space-y-4 lg:col-span-6 xl:col-span-7 lg:sticky lg:top-18">
-                    {/* Panel 1: Role & Kondisi Draft */}
+                {/* ==================== LEFT: SETTINGS & 5v5 BOARD (SAFE HEIGHT-CAPPED STICKY) ==================== */}
+                <div className="min-w-0 space-y-4 lg:col-span-6 xl:col-span-7 lg:sticky lg:top-17 lg:max-h-[calc(100dvh-5.25rem)] lg:overflow-y-auto custom-scrollbar lg:pr-1">
+                    {/* Panel 1: Draft Configuration */}
                     <section className="surface-panel overflow-hidden rounded-lg">
-                        <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                            <div className="flex items-center gap-2 min-w-0">
-                                <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white truncate">
-                                    Pengaturan Draft
-                                </h2>
-                            </div>
+                        <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                            <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white">
+                                Pengaturan Draft
+                            </h2>
 
                             <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                     type="button"
                                     onClick={loadPresetScenario}
-                                    className="rounded border border-role-mid/35 bg-role-mid/10 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-role-mid transition hover:bg-role-mid/20"
+                                    className="rounded border border-role-mid/40 bg-role-mid/10 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-role-mid transition hover:bg-role-mid/20"
                                 >
-                                    Simulasi 2.2.38
+                                    Simulasi {SYNC_INFO.patchVersion}
                                 </button>
                                 {(enemySlugs.length > 0 || allySlugs.length > 0 || bannedSlugs.length > 0) && (
                                     <button
                                         type="button"
                                         onClick={resetDraft}
-                                        className="inline-flex items-center gap-1 rounded border border-white/10 bg-white/4 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[#c5cddb] transition hover:border-white/25 hover:text-white"
+                                        className="inline-flex items-center gap-1 rounded border border-white/12 bg-surface-0 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-ink-secondary transition hover:border-white/25 hover:text-white"
                                     >
                                         <RotateCcw className="h-3 w-3" />
                                         <span>Reset</span>
@@ -270,26 +281,27 @@ export function DraftAssistant() {
                             </div>
                         </div>
 
-                        <div className="p-3.5 space-y-3.5">
+                        <div className="p-3 space-y-3">
                             {/* Lane Selector */}
                             <div className="space-y-1.5">
-                                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7f899c]">
+                                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
                                     Lane Kamu
                                 </p>
-                                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                                <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-5 gap-1.5">
                                     {ROLE_LIST.map((role, idx) => {
                                         const active = selectedRole === role.id;
                                         return (
                                             <button
                                                 key={role.id}
                                                 type="button"
+                                                aria-pressed={active}
                                                 onClick={() => setSelectedRole(role.id)}
                                                 className={cn(
-                                                    "inline-flex items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-xs font-bold transition",
-                                                    idx === ROLE_LIST.length - 1 && "col-span-2 sm:col-span-1",
+                                                    "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-semibold transition",
+                                                    idx === ROLE_LIST.length - 1 && "col-span-2 xs:col-span-1",
                                                     active
                                                         ? cn("border-role-gold/70 bg-role-gold/10", role.colorClass)
-                                                        : "border-white/8 bg-[#0b0e16] text-[#9aa5b8] hover:border-white/20 hover:text-white"
+                                                        : "border-white/8 bg-surface-0 text-ink-secondary hover:border-white/20 hover:text-white"
                                                 )}
                                             >
                                                 <LaneIcon role={role.id} className="h-3.5 w-3.5 shrink-0" />
@@ -300,23 +312,24 @@ export function DraftAssistant() {
                                 </div>
                             </div>
 
-                            {/* Mode Party + Giliran + Posisi Slot (Kompak & Dinamis 1st vs 2nd Pick) */}
+                            {/* Party + Side + Pick Slot */}
                             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                                 <div className="space-y-1 min-w-0 sm:col-span-12 xl:col-span-5">
-                                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7f899c]">
+                                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
                                         Mode Party
                                     </p>
-                                    <div className="grid grid-cols-4 gap-1 rounded-md border border-white/8 bg-[#080a0f] p-0.5">
+                                    <div className="grid grid-cols-4 gap-0.5 rounded-md border border-white/8 bg-surface-0 p-0.5">
                                         {PARTY_OPTIONS.map((opt) => (
                                             <button
                                                 key={opt.id}
                                                 type="button"
+                                                aria-pressed={partyMode === opt.id}
                                                 onClick={() => setPartyMode(opt.id)}
                                                 className={cn(
-                                                    "rounded py-1.5 text-[11px] font-bold transition active:scale-[0.98]",
+                                                    "min-h-8 rounded-sm py-1 text-[11px] font-semibold transition",
                                                     partyMode === opt.id
                                                         ? "bg-role-gold/18 text-role-gold ring-1 ring-inset ring-role-gold/45"
-                                                        : "text-[#8a94a6] hover:text-white"
+                                                        : "text-ink-muted hover:text-white"
                                                 )}
                                             >
                                                 {opt.label}
@@ -326,26 +339,27 @@ export function DraftAssistant() {
                                 </div>
 
                                 <div className="space-y-1 min-w-0 sm:col-span-5 xl:col-span-3">
-                                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7f899c]">
+                                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
                                         Giliran
                                     </p>
-                                    <div className="grid grid-cols-2 gap-1 rounded-md border border-white/8 bg-[#080a0f] p-0.5">
+                                    <div className="grid grid-cols-2 gap-0.5 rounded-md border border-white/8 bg-surface-0 p-0.5">
                                         {SIDE_OPTIONS.map((opt) => (
                                             <button
                                                 key={opt.id}
                                                 type="button"
+                                                aria-pressed={pickSide === opt.id}
                                                 onClick={() => setPickSide(opt.id)}
                                                 className={cn(
-                                                    "inline-flex items-center justify-center gap-1.5 rounded py-1.5 px-1.5 text-[11px] font-bold transition active:scale-[0.98]",
+                                                    "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-sm py-1 px-1.5 text-[11px] font-semibold transition",
                                                     pickSide === opt.id
-                                                        ? "bg-white/14 text-white ring-1 ring-inset ring-white/15"
-                                                        : "text-[#8a94a6] hover:text-white"
+                                                        ? "bg-surface-3 text-white ring-1 ring-inset ring-white/12"
+                                                        : "text-ink-muted hover:text-white"
                                                 )}
                                             >
                                                 <span
                                                     className={cn(
                                                         "h-1.5 w-1.5 rounded-full shrink-0",
-                                                        opt.id === "first" ? "bg-sky-400" : "bg-rose-400",
+                                                        opt.id === "first" ? "bg-ally" : "bg-enemy",
                                                         pickSide !== opt.id && "opacity-40"
                                                     )}
                                                 />
@@ -356,20 +370,21 @@ export function DraftAssistant() {
                                 </div>
 
                                 <div className="space-y-1 min-w-0 sm:col-span-7 xl:col-span-4">
-                                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#7f899c]">
-                                        Posisi Slot ({pickSide === "first" ? "1-2-2" : "2-2-1"})
+                                    <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                                        Slot ({pickSide === "first" ? "1-2-2" : "2-2-1"})
                                     </p>
-                                    <div className="grid grid-cols-3 gap-1 rounded-md border border-white/8 bg-[#080a0f] p-0.5">
+                                    <div className="grid grid-cols-3 gap-0.5 rounded-md border border-white/8 bg-surface-0 p-0.5">
                                         {slotOptions.map((opt) => (
                                             <button
                                                 key={opt.id}
                                                 type="button"
+                                                aria-pressed={pickSlot === opt.id}
                                                 onClick={() => setPickSlot(opt.id)}
                                                 className={cn(
-                                                    "rounded py-1.5 px-1 text-[11px] font-bold transition truncate active:scale-[0.98]",
+                                                    "min-h-8 rounded-sm py-1 px-1 text-[11px] font-semibold transition truncate",
                                                     pickSlot === opt.id
-                                                        ? "bg-white/14 text-white ring-1 ring-inset ring-white/15"
-                                                        : "text-[#8a94a6] hover:text-white"
+                                                        ? "bg-surface-3 text-white ring-1 ring-inset ring-white/12"
+                                                        : "text-ink-muted hover:text-white"
                                                 )}
                                             >
                                                 {opt.short}
@@ -381,59 +396,54 @@ export function DraftAssistant() {
                         </div>
                     </section>
 
-                    {/* Panel 2: Papan Draft 5v5 (Tim Kamu vs Musuh) + Picker 133 Hero */}
+                    {/* Panel 2: 5v5 Board & Hero Picker */}
                     <section className="surface-panel overflow-hidden rounded-lg">
-                        <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                            <div className="flex items-center gap-2 min-w-0">
-                                <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white truncate">
-                                    Papan Draft 5v5
-                                </h2>
-                            </div>
+                        <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                            <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white">
+                                Papan Draft 5v5
+                            </h2>
 
-                            <div className="flex items-center gap-2 font-mono text-[10px] text-[#848e9f] shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setPickerMode((m) => (m === "ban" ? "enemy" : "ban"))
-                                    }
-                                    className={cn(
-                                        "inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase transition",
-                                        pickerMode === "ban"
-                                            ? "bg-amber-400 text-[#080a0f]"
-                                            : "border border-rose-400/35 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
-                                    )}
-                                >
-                                    <Ban className="h-3 w-3" />
-                                    <span>
-                                        {pickerMode === "ban"
-                                            ? `Mode Ban (${bannedSlugs.length}/10)`
-                                            : `Ban (${bannedSlugs.length}/10)`}
-                                    </span>
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                aria-pressed={pickerMode === "ban"}
+                                onClick={() =>
+                                    setPickerMode((m) => (m === "ban" ? "enemy" : "ban"))
+                                }
+                                className={cn(
+                                    "inline-flex items-center gap-1 rounded px-2.5 py-1 font-mono text-[10px] font-bold uppercase transition",
+                                    pickerMode === "ban"
+                                        ? "bg-amber-400 text-[#090a0d]"
+                                        : "border border-enemy/40 bg-enemy/10 text-rose-200 hover:bg-enemy/20"
+                                )}
+                            >
+                                <Ban className="h-3 w-3" />
+                                <span>
+                                    {pickerMode === "ban" ? "Mode Ban" : "Ban"} ({bannedSlugs.length}/10)
+                                </span>
+                            </button>
                         </div>
 
-                        <div className="p-3.5 space-y-3.5">
-                            {/* Dual Team Strip: Ally (4+1) vs Enemy (5) */}
-                            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                                {/* Tim Kamu */}
-                                <div className="rounded-lg border border-role-mid/25 bg-[#080a0f]/75 p-2.5 space-y-2">
-                                    <div className="flex items-center justify-between">
-                                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-role-mid">
+                        <div className="p-3 space-y-3">
+                            {/* Dual Team Strip */}
+                            <div className="grid gap-2.5 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                                {/* Ally Team */}
+                                <div className="rounded-md border border-ally/25 bg-surface-0 p-2.5 space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-ally">
                                             <Shield className="h-3 w-3" />
-                                            Tim Kamu ({allySlugs.length}/4 Rekan)
+                                            Tim Kamu ({allySlugs.length}/4)
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => setPickerMode("ally")}
                                             className={cn(
-                                                "rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase transition",
+                                                "rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase transition",
                                                 pickerMode === "ally"
-                                                    ? "bg-role-mid text-[#080a0f]"
-                                                    : "bg-white/6 text-[#8a94a6] hover:text-white"
+                                                    ? "bg-ally text-[#090a0d]"
+                                                    : "bg-surface-2 text-ink-secondary hover:text-white"
                                             )}
                                         >
-                                            {pickerMode === "ally" ? "Aktif" : "+ Pilih Rekan"}
+                                            {pickerMode === "ally" ? "Aktif" : "+ Rekan"}
                                         </button>
                                     </div>
                                     <div className="grid grid-cols-5 gap-1">
@@ -455,9 +465,9 @@ export function DraftAssistant() {
                                                         key={idx}
                                                         type="button"
                                                         onClick={() => setPickerMode("ally")}
-                                                        className="flex flex-col items-center justify-center rounded border border-dashed border-white/15 bg-[#0d1018] py-2 px-1 text-center hover:border-role-mid/50"
+                                                        className="flex flex-col items-center justify-center rounded border border-dashed border-white/15 bg-surface-1 py-2 px-1 text-center hover:border-ally/50"
                                                     >
-                                                        <span className="font-mono text-[9px] font-bold text-[#636c7d]">
+                                                        <span className="font-mono text-[9px] font-bold text-ink-muted">
                                                             A{idx + 1}
                                                         </span>
                                                     </button>
@@ -466,18 +476,18 @@ export function DraftAssistant() {
                                             return (
                                                 <div
                                                     key={hero.slug}
-                                                    className="relative flex flex-col items-center gap-1 rounded border border-role-mid/50 bg-[#101928] p-1 text-center min-w-0"
+                                                    className="relative flex flex-col items-center gap-1 rounded border border-ally/50 bg-[#101824] p-1 text-center min-w-0"
                                                 >
                                                     <button
                                                         type="button"
                                                         onClick={() => removeAllyHero(hero.slug)}
-                                                        aria-label={`Hapus ${hero.name}`}
-                                                        className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded bg-role-mid text-[#080a0f]"
+                                                        aria-label={`Hapus ${hero.name} dari tim`}
+                                                        className="absolute -right-1 -top-1 flex h-4.5 w-4.5 items-center justify-center rounded bg-ally text-[#090a0d] hover:bg-sky-300"
                                                     >
                                                         <X className="h-2.5 w-2.5" />
                                                     </button>
                                                     <HeroAvatar hero={hero} size="xs" />
-                                                    <span className="w-full truncate text-[9px] font-bold text-white leading-none">
+                                                    <span className="w-full truncate text-[9px] font-semibold text-white leading-none">
                                                         {hero.name}
                                                     </span>
                                                 </div>
@@ -486,10 +496,10 @@ export function DraftAssistant() {
                                     </div>
                                 </div>
 
-                                {/* Tim Musuh */}
-                                <div className="rounded-lg border border-rose-400/25 bg-[#080a0f]/75 p-2.5 space-y-2">
-                                    <div className="flex items-center justify-between">
-                                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-rose-400">
+                                {/* Enemy Team */}
+                                <div className="rounded-md border border-enemy/25 bg-surface-0 p-2.5 space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-enemy">
                                             <Swords className="h-3 w-3" />
                                             Tim Musuh ({enemySlugs.length}/5)
                                         </span>
@@ -497,50 +507,48 @@ export function DraftAssistant() {
                                             type="button"
                                             onClick={() => setPickerMode("enemy")}
                                             className={cn(
-                                                "rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase transition",
+                                                "rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase transition",
                                                 pickerMode === "enemy"
-                                                    ? "bg-rose-400 text-[#080a0f]"
-                                                    : "bg-white/6 text-[#8a94a6] hover:text-white"
+                                                    ? "bg-enemy text-[#090a0d]"
+                                                    : "bg-surface-2 text-ink-secondary hover:text-white"
                                             )}
                                         >
-                                            {pickerMode === "enemy" ? "Aktif" : "+ Pilih Musuh"}
+                                            {pickerMode === "enemy" ? "Aktif" : "+ Musuh"}
                                         </button>
                                     </div>
                                     <div className="grid grid-cols-5 gap-1">
                                         {[0, 1, 2, 3, 4].map((slotIdx) => {
                                             const slug = enemySlugs[slotIdx];
                                             const hero = slug ? HERO_MAP[slug] : null;
-
                                             if (!hero) {
                                                 return (
                                                     <button
                                                         key={slotIdx}
                                                         type="button"
                                                         onClick={() => setPickerMode("enemy")}
-                                                        className="flex flex-col items-center justify-center rounded border border-dashed border-white/15 bg-[#0d1018] py-2 px-1 text-center hover:border-rose-400/50"
+                                                        className="flex flex-col items-center justify-center rounded border border-dashed border-white/15 bg-surface-1 py-2 px-1 text-center hover:border-enemy/50"
                                                     >
-                                                        <span className="font-mono text-[9px] font-bold text-[#636c7d]">
+                                                        <span className="font-mono text-[9px] font-bold text-ink-muted">
                                                             M{slotIdx + 1}
                                                         </span>
                                                     </button>
                                                 );
                                             }
-
                                             return (
                                                 <div
                                                     key={hero.slug}
-                                                    className="relative flex flex-col items-center gap-1 rounded border border-rose-400/55 bg-[#1b1116] p-1 text-center min-w-0"
+                                                    className="relative flex flex-col items-center gap-1 rounded border border-enemy/55 bg-[#1b1114] p-1 text-center min-w-0"
                                                 >
                                                     <button
                                                         type="button"
                                                         onClick={() => removeEnemyHero(hero.slug)}
-                                                        aria-label={`Hapus ${hero.name}`}
-                                                        className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded bg-rose-500 text-white"
+                                                        aria-label={`Hapus ${hero.name} dari musuh`}
+                                                        className="absolute -right-1 -top-1 flex h-4.5 w-4.5 items-center justify-center rounded bg-enemy text-[#090a0d] hover:bg-rose-300"
                                                     >
                                                         <X className="h-2.5 w-2.5" />
                                                     </button>
                                                     <HeroAvatar hero={hero} size="xs" />
-                                                    <span className="w-full truncate text-[9px] font-bold text-white leading-none">
+                                                    <span className="w-full truncate text-[9px] font-semibold text-white leading-none">
                                                         {hero.name}
                                                     </span>
                                                 </div>
@@ -550,12 +558,20 @@ export function DraftAssistant() {
                                 </div>
                             </div>
 
-                            {/* Threat Warnings Strip */}
-                            {threat.warnings.length > 0 && (
-                                <div className="rounded-r-md border-l-2 border-rose-400 bg-rose-500/8 px-3 py-2 space-y-1">
-                                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-rose-400">
-                                        Analisis Ancaman Lawan
+                            {/* Threat Warnings + Single Deduplicated Suppress Alert */}
+                            {(threat.warnings.length > 0 || suppressEnemies.length > 0) && (
+                                <div className="rounded-r-md border-l-2 border-enemy bg-enemy/8 px-3 py-2 space-y-1">
+                                    <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-enemy">
+                                        <AlertTriangle className="h-3 w-3 shrink-0" />
+                                        <span>Analisis Ancaman Lawan</span>
                                     </p>
+                                    {suppressEnemies.length > 0 && (
+                                        <p className="text-[11px] text-amber-200 leading-snug">
+                                            — Suppress / Momen Beku (
+                                            {suppressEnemies.map((e) => e.name).join(", ")}) tidak bisa
+                                            dihapus Purify. Andalkan jarak aman, Flicker, atau Winter Crown.
+                                        </p>
+                                    )}
                                     {threat.warnings.map((warn) => (
                                         <p
                                             key={warn}
@@ -568,43 +584,49 @@ export function DraftAssistant() {
                             )}
 
                             {/* Picker Toolbar */}
-                            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-stretch xl:items-center justify-between gap-2 border-t border-white/8 pt-3">
+                            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-stretch xl:items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
                                 <div className="relative flex-1 min-w-0">
-                                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6b7485]" />
+                                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                                    <label htmlFor="draft-picker-search" className="sr-only">
+                                        Cari hero di papan draft
+                                    </label>
                                     <input
-                                        type="text"
+                                        id="draft-picker-search"
+                                        name="draftPickerSearch"
+                                        type="search"
                                         value={pickerSearch}
                                         onChange={(e) => setPickerSearch(e.target.value)}
                                         placeholder={
                                             pickerMode === "ban"
-                                                ? `Cari hero untuk DI-BAN (${HEROES.length} hero)...`
+                                                ? `Cari hero untuk DI-BAN (${HEROES.length})...`
                                                 : pickerMode === "enemy"
-                                                    ? `Pilih hero MUSUH (${HEROES.length} hero)...`
-                                                    : `Pilih REKAN TIM (${HEROES.length} hero)...`
+                                                    ? `Pilih hero MUSUH (${HEROES.length})...`
+                                                    : `Pilih REKAN TIM (${HEROES.length})...`
                                         }
-                                        className="w-full rounded-md border border-white/10 bg-[#080a0f] py-1.5 pl-8 pr-7 text-xs text-white placeholder:text-[#636c7d] focus:border-role-gold focus:outline-none"
+                                        className="h-9 w-full rounded-md border border-white/10 bg-surface-0 pl-8 pr-7 text-xs text-white placeholder:text-ink-muted focus:border-role-gold focus:outline-none"
                                     />
                                     {pickerSearch && (
                                         <button
                                             type="button"
                                             onClick={() => setPickerSearch("")}
-                                            aria-label="Hapus pencarian"
-                                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6b7485] hover:text-white"
+                                            aria-label="Hapus pencarian hero"
+                                            className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted hover:text-white"
                                         >
                                             <X className="h-3.5 w-3.5" />
                                         </button>
                                     )}
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-1 shrink-0">
+                                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
                                     <button
                                         type="button"
+                                        aria-pressed={pickerRole === "all"}
                                         onClick={() => setPickerRole("all")}
                                         className={cn(
-                                            "rounded-md px-2 py-1 text-[11px] font-semibold transition shrink-0",
+                                            "rounded-md px-2 py-1.5 text-[11px] font-semibold transition shrink-0",
                                             pickerRole === "all"
-                                                ? "bg-white/12 text-white"
-                                                : "text-[#7c8698] hover:text-white"
+                                                ? "bg-surface-3 text-white"
+                                                : "text-ink-muted hover:text-white"
                                         )}
                                     >
                                         Semua
@@ -613,13 +635,14 @@ export function DraftAssistant() {
                                         <button
                                             key={role.id}
                                             type="button"
+                                            aria-pressed={pickerRole === role.id}
                                             onClick={() => setPickerRole(role.id)}
                                             title={role.label}
                                             className={cn(
-                                                "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition shrink-0",
+                                                "inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-semibold transition shrink-0",
                                                 pickerRole === role.id
-                                                    ? cn("bg-white/12", role.colorClass)
-                                                    : "text-[#7c8698] hover:text-white"
+                                                    ? cn("bg-surface-2 ring-1 ring-inset ring-white/12", role.colorClass)
+                                                    : "text-ink-muted hover:text-white"
                                             )}
                                         >
                                             <LaneIcon role={role.id} className="h-3 w-3 shrink-0" />
@@ -629,123 +652,176 @@ export function DraftAssistant() {
                                 </div>
                             </div>
 
-                            {/* Scrollable Hero Grid */}
-                            <div className="max-h-64 lg:max-h-64 xl:max-h-80 overflow-y-auto custom-scrollbar pr-1">
-                                <div className="grid grid-cols-2 xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-1.5">
-                                    {filteredPickerHeroes.map((hero) => {
-                                        const isEnemy = enemySlugs.includes(hero.slug);
-                                        const isAlly = allySlugs.includes(hero.slug);
-                                        const isBanned = bannedSlugs.includes(hero.slug);
-                                        const isFull =
-                                            pickerMode === "ban"
-                                                ? bannedSlugs.length >= 10 && !isBanned
-                                                : pickerMode === "enemy"
-                                                    ? enemySlugs.length >= 5 && !isEnemy
-                                                    : allySlugs.length >= 4 && !isAlly;
-                                        const isDisabled =
-                                            pickerMode === "ban"
-                                                ? isFull
-                                                : isFull || isBanned;
+                            {/* Hero Grid */}
+                            <div className="max-h-60 xl:max-h-72 overflow-y-auto custom-scrollbar pr-1">
+                                {filteredPickerHeroes.length === 0 ? (
+                                    <p className="py-8 text-center text-xs text-ink-muted">
+                                        Hero tidak ditemukan.
+                                    </p>
+                                ) : (
+                                    <div className="grid grid-cols-2 xs:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-1.5">
+                                        {filteredPickerHeroes.map((hero) => {
+                                            const isEnemy = enemySlugs.includes(hero.slug);
+                                            const isAlly = allySlugs.includes(hero.slug);
+                                            const isBanned = bannedSlugs.includes(hero.slug);
+                                            const isFull =
+                                                pickerMode === "ban"
+                                                    ? bannedSlugs.length >= 10 && !isBanned
+                                                    : pickerMode === "enemy"
+                                                        ? enemySlugs.length >= 5 && !isEnemy
+                                                        : allySlugs.length >= 4 && !isAlly;
+                                            const isDisabled =
+                                                pickerMode === "ban" ? isFull : isFull || isBanned;
 
-                                        return (
-                                            <button
-                                                key={hero.slug}
-                                                type="button"
-                                                disabled={isDisabled}
-                                                onClick={() => {
-                                                    if (pickerMode === "ban") {
-                                                        toggleBannedHero(hero.slug);
-                                                    } else if (pickerMode === "enemy") {
-                                                        toggleEnemyHero(hero.slug);
-                                                    } else {
-                                                        toggleAllyHero(hero.slug);
-                                                    }
-                                                }}
-                                                className={cn(
-                                                    "flex items-center gap-2 rounded-md border p-1.5 text-left transition min-w-0",
-                                                    isEnemy
-                                                        ? "border-rose-400 bg-rose-500/12"
-                                                        : isAlly
-                                                            ? "border-role-mid bg-role-mid/12"
-                                                            : isBanned
-                                                                ? "border-white/5 bg-[#0b0e16] opacity-35 cursor-not-allowed"
-                                                                : isFull
-                                                                    ? "border-white/5 bg-[#0b0e16] opacity-45 cursor-not-allowed"
-                                                                    : "border-white/8 bg-[#0b0e16] hover:border-role-gold/60 hover:bg-white/5"
-                                                )}
-                                            >
-                                                <HeroAvatar hero={hero} size="xs" />
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-[11px] font-bold text-white leading-tight">
-                                                        {hero.name}
-                                                    </p>
-                                                    <p className="truncate font-mono text-[9px] text-[#7f899c]">
-                                                        {isBanned
-                                                            ? "DI-BAN"
-                                                            : isEnemy
-                                                                ? "MUSUH"
-                                                                : isAlly
-                                                                    ? "REKAN"
-                                                                    : `${hero.tier} · ${ROLE_META[hero.roles[0]].shortLabel}`}
-                                                    </p>
-                                                </div>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+                                            return (
+                                                <button
+                                                    key={hero.slug}
+                                                    type="button"
+                                                    disabled={isDisabled}
+                                                    onClick={() => {
+                                                        if (pickerMode === "ban") {
+                                                            toggleBannedHero(hero.slug);
+                                                        } else if (pickerMode === "enemy") {
+                                                            toggleEnemyHero(hero.slug);
+                                                        } else {
+                                                            toggleAllyHero(hero.slug);
+                                                        }
+                                                    }}
+                                                    className={cn(
+                                                        "flex items-center gap-2 rounded-md border p-1.5 text-left transition min-w-0",
+                                                        isEnemy
+                                                            ? "border-enemy bg-enemy/12"
+                                                            : isAlly
+                                                                ? "border-ally bg-ally/12"
+                                                                : isBanned
+                                                                    ? "border-white/5 bg-surface-0 opacity-35 cursor-not-allowed"
+                                                                    : isFull
+                                                                        ? "border-white/5 bg-surface-0 opacity-45 cursor-not-allowed"
+                                                                        : "border-white/8 bg-surface-0 hover:border-role-gold/60 hover:bg-white/4"
+                                                    )}
+                                                >
+                                                    <HeroAvatar hero={hero} size="xs" />
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="truncate text-[11px] font-semibold text-white leading-tight">
+                                                            {hero.name}
+                                                        </p>
+                                                        <p className="truncate font-mono text-[9px] text-ink-muted">
+                                                            {isBanned
+                                                                ? "DI-BAN"
+                                                                : isEnemy
+                                                                    ? "MUSUH"
+                                                                    : isAlly
+                                                                        ? "REKAN"
+                                                                        : `${hero.tier} · ${ROLE_META[hero.roles[0]].shortLabel}`}
+                                                        </p>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </section>
                 </div>
 
-                {/* ==================== KOLOM KANAN: REKOMENDASI PICK (STICKY) ==================== */}
+                {/* ==================== RIGHT: RECOMMENDATIONS ==================== */}
                 <section
                     id="hasil-rekomendasi"
-                    className="min-w-0 space-y-3 lg:col-span-6 xl:col-span-5"
+                    aria-label="Rekomendasi pick dan build"
+                    className="min-w-0 space-y-3 lg:col-span-6 xl:col-span-5 scroll-mt-18"
                 >
-                    {/* Analisis Tempo Power Spike & Komposisi 5v5 */}
+                    {/* Tempo Power Spike Card (uniform mobile baseline) */}
                     {matchupAnalysis.enemyCurve && matchupAnalysis.allyCurve && (
-                        <div className="surface-panel rounded-lg border border-white/10 p-3 space-y-2.5">
+                        <div className="surface-panel rounded-lg p-3 space-y-2.5">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                                 <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-role-gold">
-                                    Analisis Tempo Power Spike ({matchupAnalysis.allyCount}v{matchupAnalysis.enemyCount})
+                                    Tempo Power Spike ({matchupAnalysis.allyCount}v{matchupAnalysis.enemyCount})
                                     {matchupAnalysis.includesPreviewPick ? " · +Top Pick" : ""}
                                 </p>
-                                <span className="font-mono text-[9.5px] text-[#8d97aa]">
-                                    Win Rate per Menit
+                                <span className="font-mono text-[9.5px] text-ink-muted">
+                                    Win Rate / Menit
                                 </span>
                             </div>
+
                             <div className="grid grid-cols-3 gap-2">
                                 {[
-                                    { label: "Early (<12m)", ally: matchupAnalysis.allyCurve.early, enemy: matchupAnalysis.enemyCurve.early, diff: matchupAnalysis.earlyDiff },
-                                    { label: "Mid (12-16m)", ally: matchupAnalysis.allyCurve.mid, enemy: matchupAnalysis.enemyCurve.mid, diff: matchupAnalysis.midDiff },
-                                    { label: "Late (16m+)", ally: matchupAnalysis.allyCurve.late, enemy: matchupAnalysis.enemyCurve.late, diff: matchupAnalysis.lateDiff },
+                                    {
+                                        title: "Early",
+                                        span: "<12m",
+                                        ally: matchupAnalysis.allyCurve.early,
+                                        enemy: matchupAnalysis.enemyCurve.early,
+                                        diff: matchupAnalysis.earlyDiff,
+                                    },
+                                    {
+                                        title: "Mid",
+                                        span: "12–16m",
+                                        ally: matchupAnalysis.allyCurve.mid,
+                                        enemy: matchupAnalysis.enemyCurve.mid,
+                                        diff: matchupAnalysis.midDiff,
+                                    },
+                                    {
+                                        title: "Late",
+                                        span: "16m+",
+                                        ally: matchupAnalysis.allyCurve.late,
+                                        enemy: matchupAnalysis.enemyCurve.late,
+                                        diff: matchupAnalysis.lateDiff,
+                                    },
                                 ].map((phase) => (
-                                    <div key={phase.label} className="rounded-md border border-white/8 bg-[#0b0e16] p-2">
-                                        <div className="flex items-center justify-between gap-1">
-                                            <span className="font-mono text-[9px] text-[#8d97aa]">{phase.label}</span>
-                                            <span className={phase.diff >= 0.8 ? "font-mono text-[9.5px] font-bold text-emerald-400" : phase.diff <= -0.8 ? "font-mono text-[9.5px] font-bold text-rose-400" : "font-mono text-[9.5px] font-bold text-[#c9d1e0]"}>
-                                                {phase.diff > 0 ? "+" + phase.diff : phase.diff}%
+                                    <div
+                                        key={phase.title}
+                                        className="rounded-md border border-white/8 bg-surface-0 p-2 flex flex-col justify-between"
+                                    >
+                                        <div className="flex items-start justify-between gap-1">
+                                            <div className="leading-tight">
+                                                <span className="block font-mono text-[10px] font-bold uppercase text-ink-secondary">
+                                                    {phase.title}
+                                                </span>
+                                                <span className="block font-mono text-[9px] text-ink-muted tabular-nums">
+                                                    {phase.span}
+                                                </span>
+                                            </div>
+                                            <span
+                                                className={cn(
+                                                    "font-mono text-[10px] font-bold tabular-nums whitespace-nowrap",
+                                                    phase.diff >= 0.8
+                                                        ? "text-positive"
+                                                        : phase.diff <= -0.8
+                                                            ? "text-enemy"
+                                                            : "text-ink-secondary"
+                                                )}
+                                            >
+                                                {phase.diff > 0 ? `+${phase.diff}` : phase.diff}%
                                             </span>
                                         </div>
-                                        <p className="mt-1 font-mono text-[10.5px] font-bold text-white tabular-nums">
-                                            {phase.ally}% <span className="text-[#636c7d] font-normal">vs</span> {phase.enemy}%
+                                        <p className="mt-1.5 font-mono text-[10.5px] font-bold text-white tabular-nums whitespace-nowrap">
+                                            {phase.ally}%{" "}
+                                            <span className="text-ink-muted font-normal">vs</span>{" "}
+                                            {phase.enemy}%
                                         </p>
                                     </div>
                                 ))}
                             </div>
-                            <p className="text-[11px] text-[#dce2ee] leading-snug">
+
+                            <p className="text-[11px] text-ink-primary leading-snug">
                                 {matchupAnalysis.tempoVerdict}
                             </p>
+
                             {(matchupAnalysis.warnings.length > 0 || matchupAnalysis.strengths.length > 0) && (
                                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                                     {matchupAnalysis.strengths.map((s) => (
-                                        <span key={s} className="rounded border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-200">
+                                        <span
+                                            key={s}
+                                            className="rounded border border-positive/30 bg-positive/10 px-2 py-0.5 text-[10px] text-emerald-200"
+                                        >
                                             {s}
                                         </span>
                                     ))}
                                     {matchupAnalysis.warnings.map((w) => (
-                                        <span key={w} className="rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200">
+                                        <span
+                                            key={w}
+                                            className="rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200"
+                                        >
                                             {w}
                                         </span>
                                     ))}
@@ -753,36 +829,33 @@ export function DraftAssistant() {
                             )}
                         </div>
                     )}
-                    <div className="surface-panel rounded-lg p-3.5 space-y-1.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                                <LaneIcon
-                                    role={selectedRole}
-                                    className={cn(
-                                        "h-4 w-4 shrink-0",
-                                        ROLE_META[selectedRole].colorClass
-                                    )}
-                                />
-                                <h2 className="font-display text-base xs:text-lg font-extrabold uppercase tracking-wider text-white truncate">
-                                    Rekomendasi {ROLE_META[selectedRole].label}
-                                </h2>
-                            </div>
 
-                            <span className="font-mono text-[10px] font-bold uppercase text-role-gold shrink-0">
-                                PATCH {SYNC_INFO.patchVersion} · {partyMode === "five" ? "5-MAN" : partyMode}
-                            </span>
+                    {/* Section Header */}
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/8 pb-2.5 pt-1">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <LaneIcon
+                                role={selectedRole}
+                                className={cn("h-4 w-4 shrink-0", ROLE_META[selectedRole].colorClass)}
+                            />
+                            <h2 className="font-display text-lg font-extrabold uppercase tracking-wider text-white truncate">
+                                Rekomendasi {ROLE_META[selectedRole].label}
+                            </h2>
                         </div>
-
-                        <p className="text-[11px] text-[#949eb0] leading-relaxed">
-                            {enemySlugs.length === 0
-                                ? "Pilih musuh atau rekan di papan 5v5 untuk hitung counter & build adaptif."
-                                : enemySlugs.length <= 2
-                                    ? `${enemySlugs.length} musuh & ${allySlugs.length} rekan terlihat — memadukan Meta OP, sinergi tim & counter awal.`
-                                    : `Rekomendasi counter, build, emblem & spell lawan ${enemySlugs.length} musuh.`}
-                        </p>
+                        <span className="font-mono text-[10px] font-semibold uppercase text-role-gold shrink-0">
+                            Patch {SYNC_INFO.patchVersion} · {partyMode === "five" ? "5-MAN" : partyMode}
+                        </span>
                     </div>
 
-                    <div className="space-y-2.5">
+                    <p className="text-xs text-ink-muted leading-relaxed -mt-1">
+                        {enemySlugs.length === 0
+                            ? "Pilih musuh atau rekan di papan 5v5 untuk hitung counter & build adaptif."
+                            : enemySlugs.length <= 2
+                                ? `${enemySlugs.length} musuh & ${allySlugs.length} rekan terlihat — memadukan Meta OP, sinergi tim & counter awal.`
+                                : `Rekomendasi counter, build, emblem & spell lawan ${enemySlugs.length} musuh.`}
+                    </p>
+
+                    {/* Recommendation Cards */}
+                    <div className="space-y-3">
                         <AnimatePresence mode="popLayout">
                             {visibleRecs.map((rec, index) => {
                                 const counterPlan = counterPlansBySlug.get(rec.hero.slug);
@@ -795,12 +868,23 @@ export function DraftAssistant() {
                                         ? counterPlan.battleSpell.reason
                                         : rec.spellReason;
                                 const spellObj =
-                                    BATTLE_SPELLS[
-                                    activeSpellName as keyof typeof BATTLE_SPELLS
-                                    ] ?? BATTLE_SPELLS[rec.recommendedSpell];
+                                    BATTLE_SPELLS[activeSpellName as keyof typeof BATTLE_SPELLS] ??
+                                    BATTLE_SPELLS[rec.recommendedSpell];
                                 const swappedMap = new Map(
                                     (counterPlan?.swappedIn ?? []).map((s) => [s.slug, s.reason])
                                 );
+                                const isDetailOpen = Boolean(expandedBuilds[rec.hero.slug]);
+                                const hasDetailNotes =
+                                    Boolean(counterPlan && counterPlan.swappedIn.length > 0) ||
+                                    Boolean(counterPlan && counterPlan.reserveItems.length > 0);
+                                const activeTalents =
+                                    counterPlan?.recommendedEmblem.talents ?? rec.hero.emblem.talents;
+                                // Filter out the global Suppress reminder so it doesn't repeat truncated across every card
+                                const cardEmblemNote = counterPlan?.recommendedEmblem.changed
+                                    ? counterPlan.recommendedEmblem.reason
+                                    : counterPlan?.emblemTweaks.find(
+                                        (t) => !/Peringatan CC Tak Terhapuskan/i.test(t)
+                                    ) ?? rec.hero.emblem.note;
 
                                 return (
                                     <motion.article
@@ -812,7 +896,7 @@ export function DraftAssistant() {
                                         transition={{ duration: 0.15 }}
                                         className={cn(
                                             "surface-panel min-w-0 overflow-hidden rounded-lg",
-                                            index === 0 && "border-role-gold/55 ring-1 ring-role-gold/20"
+                                            index === 0 && "border-role-gold/60"
                                         )}
                                     >
                                         <div className="surface-header flex items-start justify-between gap-2.5 p-3">
@@ -823,7 +907,7 @@ export function DraftAssistant() {
                                                 <span
                                                     className={cn(
                                                         "flex h-6 w-5 items-center justify-center font-mono text-xs font-extrabold shrink-0",
-                                                        index === 0 ? "text-role-gold" : "text-[#6d7789]"
+                                                        index === 0 ? "text-role-gold" : "text-ink-muted"
                                                     )}
                                                 >
                                                     #{index + 1}
@@ -831,14 +915,19 @@ export function DraftAssistant() {
                                                 <HeroAvatar hero={rec.hero} size="md" />
                                                 <div className="min-w-0">
                                                     <div className="flex flex-wrap items-center gap-1.5">
-                                                        <h3 className="truncate text-sm font-extrabold text-white group-hover:text-role-gold transition-colors">
+                                                        <h3 className="truncate text-sm font-bold text-white group-hover:text-role-gold transition-colors">
                                                             {rec.hero.name}
                                                         </h3>
                                                         <TierBadge tier={rec.hero.tier} size="xs" />
                                                         <PatchBadge status={rec.hero.patchStatus} compact />
-                                                        <ArrowUpRight className="h-3 w-3 text-[#636c7d] group-hover:text-role-gold shrink-0" />
+                                                        <ArrowUpRight className="h-3 w-3 text-ink-muted group-hover:text-role-gold shrink-0" />
                                                     </div>
-                                                    <div className={cn("mt-1 flex items-center gap-1.5", TAG_BADGE_STYLE[rec.tagBadge])}>
+                                                    <div
+                                                        className={cn(
+                                                            "mt-1 flex items-center gap-1.5",
+                                                            TAG_BADGE_STYLE[rec.tagBadge]
+                                                        )}
+                                                    >
                                                         <span className="h-1.5 w-1.5 rounded-full bg-current shrink-0" />
                                                         <span className="font-mono text-[10px] font-bold uppercase tracking-wider leading-none">
                                                             {rec.tagBadge}
@@ -856,14 +945,14 @@ export function DraftAssistant() {
                                                 >
                                                     {rec.score}
                                                 </p>
-                                                <p className="mt-0.5 font-mono text-[9px] font-semibold uppercase text-[#7f899c]">
+                                                <p className="mt-0.5 font-mono text-[9px] font-semibold uppercase text-ink-muted whitespace-nowrap">
                                                     {rec.matchRating}
                                                 </p>
                                             </div>
                                         </div>
 
                                         <div className="p-3 space-y-2.5">
-                                            <p className="rounded-r border-l-2 border-white/20 bg-[#080a0f]/70 px-2.5 py-1.5 text-[11px] text-[#dce2ee] leading-snug">
+                                            <p className="border-l-2 border-white/20 pl-2.5 text-[11px] text-ink-primary leading-snug">
                                                 {rec.draftTip}
                                             </p>
 
@@ -871,9 +960,9 @@ export function DraftAssistant() {
                                                 {rec.reasons.map((reason) => (
                                                     <p
                                                         key={reason}
-                                                        className="flex items-start gap-2 text-[#c5cddb]"
+                                                        className="flex items-start gap-2 text-ink-secondary"
                                                     >
-                                                        <span className="font-mono font-bold text-emerald-400 shrink-0">
+                                                        <span className="font-mono font-bold text-positive shrink-0">
                                                             +
                                                         </span>
                                                         <span className="min-w-0">{reason}</span>
@@ -882,9 +971,9 @@ export function DraftAssistant() {
                                                 {rec.risks.map((risk) => (
                                                     <p
                                                         key={risk}
-                                                        className="flex items-start gap-2 text-rose-200/85"
+                                                        className="flex items-start gap-2 text-rose-200/90"
                                                     >
-                                                        <span className="font-mono font-bold text-rose-400 shrink-0">
+                                                        <span className="font-mono font-bold text-enemy shrink-0">
                                                             !
                                                         </span>
                                                         <span className="min-w-0">{risk}</span>
@@ -892,259 +981,285 @@ export function DraftAssistant() {
                                                 ))}
                                             </div>
 
-                                            {/* Full Counter Build (6 Item), Emblem & Spell Adaptif */}
-                                            {(() => {
-                                                const isDetailOpen = Boolean(expandedBuilds[rec.hero.slug]);
-                                                const hasDetailNotes =
-                                                    Boolean(counterPlan && counterPlan.swappedIn.length > 0) ||
-                                                    Boolean(counterPlan && counterPlan.reserveItems.length > 0);
-                                                const activeTalents =
-                                                    counterPlan?.recommendedEmblem.talents ?? rec.hero.emblem.talents;
-                                                const suppressNote = counterPlan?.recommendedEmblem.changed
-                                                    ? counterPlan.emblemTweaks.find((t) =>
-                                                          /Suppress|Momen Beku|Concussive/i.test(t)
-                                                      )
-                                                    : undefined;
+                                            {/* Build Strip (3x2 on narrow/sidebar, 6x1 only where wide enough!) */}
+                                            <div className="space-y-2 border-t border-white/[0.07] pt-2.5">
+                                                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                                    <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-mid">
+                                                        {enemyHeroes.length > 0
+                                                            ? `Build vs ${enemyHeroes.length} Musuh`
+                                                            : "Rekomendasi Build"}
+                                                    </p>
+                                                    <div className="flex items-center gap-2.5">
+                                                        {swappedMap.size > 0 && (
+                                                            <span className="inline-flex items-center gap-1 font-mono text-[9.5px] font-bold text-positive">
+                                                                <span className="h-1.5 w-1.5 rounded-full bg-positive" />
+                                                                {swappedMap.size} Diadaptasi
+                                                            </span>
+                                                        )}
+                                                        {hasDetailNotes && (
+                                                            <button
+                                                                type="button"
+                                                                aria-expanded={isDetailOpen}
+                                                                onClick={() =>
+                                                                    setExpandedBuilds((prev) => ({
+                                                                        ...prev,
+                                                                        [rec.hero.slug]: !prev[rec.hero.slug],
+                                                                    }))
+                                                                }
+                                                                className="inline-flex items-center gap-0.5 font-mono text-[9.5px] font-semibold text-ink-secondary hover:text-role-gold transition-colors"
+                                                            >
+                                                                <span>{isDetailOpen ? "Ringkas" : "Detail"}</span>
+                                                                {isDetailOpen ? (
+                                                                    <ChevronUp className="h-3 w-3" />
+                                                                ) : (
+                                                                    <ChevronDown className="h-3 w-3" />
+                                                                )}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </div>
 
-                                                return (
-                                                    <div className="space-y-2 border-t border-white/8 pt-2.5">
-                                                        <div className="rounded-md border border-white/8 bg-[#0b0e16] p-2.5 space-y-2">
-                                                            <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                                                <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-role-mid">
-                                                                    {enemyHeroes.length > 0
-                                                                        ? "Build vs " + enemyHeroes.length + " Musuh"
-                                                                        : "Rekomendasi Build"}
-                                                                </p>
-                                                                <div className="flex items-center gap-2">
-                                                                    {swappedMap.size > 0 && (
-                                                                        <span className="inline-flex items-center gap-1 font-mono text-[9.5px] font-bold text-emerald-400">
-                                                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                                                                            {swappedMap.size} Diadaptasi
-                                                                        </span>
+                                                <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 2xl:grid-cols-6 gap-1.5">
+                                                    {(
+                                                        counterPlan?.itemSlugs ??
+                                                        rec.hero.builds[0]?.itemSlugs ??
+                                                        []
+                                                    ).map((slug, idx) => {
+                                                        const item = ITEM_MAP[slug];
+                                                        if (!item) return null;
+                                                        const swapReason = swappedMap.get(slug);
+                                                        return (
+                                                            <Tooltip key={`${slug}-${idx}`}>
+                                                                <TooltipTrigger
+                                                                    type="button"
+                                                                    className={cn(
+                                                                        "group relative flex flex-col items-center gap-1 rounded border p-1.5 text-center min-w-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-role-gold",
+                                                                        swapReason
+                                                                            ? "border-positive/55 bg-positive/[0.07] hover:border-positive"
+                                                                            : "border-white/8 bg-surface-0 hover:border-white/25"
                                                                     )}
-                                                                    {hasDetailNotes && (
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                setExpandedBuilds((prev) => ({
-                                                                                    ...prev,
-                                                                                    [rec.hero.slug]: !prev[rec.hero.slug],
-                                                                                }))
-                                                                            }
-                                                                            className="inline-flex items-center gap-0.5 font-mono text-[9.5px] font-semibold text-[#9aa5b8] hover:text-role-gold transition-colors"
-                                                                        >
-                                                                            <span>{isDetailOpen ? "Ringkas" : "Detail"}</span>
-                                                                            {isDetailOpen ? (
-                                                                                <ChevronUp className="h-3 w-3" />
-                                                                            ) : (
-                                                                                <ChevronDown className="h-3 w-3" />
-                                                                            )}
-                                                                        </button>
+                                                                >
+                                                                    {swapReason && (
+                                                                        <span
+                                                                            aria-hidden="true"
+                                                                            className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-positive"
+                                                                        />
                                                                     )}
-                                                                </div>
-                                                            </div>
+                                                                    <ItemIcon
+                                                                        name={item.name}
+                                                                        image={item.image}
+                                                                        category={item.category}
+                                                                        size="xs"
+                                                                        className="h-7 w-7 rounded-sm border-0"
+                                                                    />
+                                                                    <span
+                                                                        className={cn(
+                                                                            "w-full line-clamp-2 text-[9.5px] font-medium leading-tight",
+                                                                            swapReason
+                                                                                ? "text-emerald-200 font-semibold"
+                                                                                : "text-ink-primary"
+                                                                        )}
+                                                                    >
+                                                                        {item.name}
+                                                                    </span>
+                                                                </TooltipTrigger>
 
-                                                            <div className="grid grid-cols-3 ml:grid-cols-6 gap-1.5">
-                                                                {(
-                                                                    counterPlan?.itemSlugs ??
-                                                                    rec.hero.builds[0]?.itemSlugs ??
-                                                                    []
-                                                                ).map((slug, idx) => {
-                                                                    const item = ITEM_MAP[slug];
-                                                                    if (!item) return null;
-                                                                    const swapReason = swappedMap.get(slug);
-                                                                    return (
-                                                                        <Tooltip key={slug + "-" + idx}>
-                                                                            <TooltipTrigger
-                                                                                type="button"
-                                                                                className={cn(
-                                                                                    "group relative flex flex-col items-center gap-1 rounded border p-1.5 text-center min-w-0 transition focus:outline-none",
-                                                                                    swapReason
-                                                                                        ? "border-emerald-400/55 bg-emerald-500/8 hover:border-emerald-400"
-                                                                                        : "border-white/8 bg-white/[0.025] hover:border-white/25"
-                                                                                )}
-                                                                            >
-                                                                                {swapReason && (
-                                                                                    <span
-                                                                                        aria-hidden="true"
-                                                                                        className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-400"
-                                                                                    />
-                                                                                )}
-                                                                                <ItemIcon
-                                                                                    name={item.name}
-                                                                                    image={item.image}
-                                                                                    category={item.category}
-                                                                                    size="xs"
-                                                                                    className="h-6 w-6 rounded-xs border-0"
-                                                                                />
-                                                                                <span
-                                                                                    className={cn(
-                                                                                        "w-full truncate text-[9px] font-semibold leading-none",
-                                                                                        swapReason ? "text-emerald-300" : "text-[#dce2ee]"
-                                                                                    )}
-                                                                                >
+                                                                <TooltipContent
+                                                                    side="top"
+                                                                    sideOffset={6}
+                                                                    className="w-64 max-w-[calc(100vw-2rem)] flex-col items-start gap-1.5 rounded-md border border-white/15 bg-popover p-2.5 text-left text-xs text-popover-foreground shadow-xl"
+                                                                >
+                                                                    <div className="flex w-full items-start justify-between gap-2">
+                                                                        <div className="flex items-center gap-2 min-w-0">
+                                                                            <ItemIcon
+                                                                                name={item.name}
+                                                                                image={item.image}
+                                                                                category={item.category}
+                                                                                size="xs"
+                                                                                active={Boolean(swapReason)}
+                                                                            />
+                                                                            <div className="min-w-0">
+                                                                                <p className="truncate font-bold text-white">
                                                                                     {item.name}
-                                                                                </span>
-                                                                            </TooltipTrigger>
-
-                                                                            <TooltipContent
-                                                                                side="top"
-                                                                                sideOffset={6}
-                                                                                className="w-64 max-w-[calc(100vw-2rem)] flex-col items-start gap-1.5 rounded-lg border border-white/15 bg-[#0c0f17]/98 p-2.5 text-left text-xs text-[#eaeef6] shadow-2xl backdrop-blur-xl"
-                                                                            >
-                                                                                <div className="flex w-full items-start justify-between gap-2">
-                                                                                    <div className="flex items-center gap-2 min-w-0">
-                                                                                        <ItemIcon
-                                                                                            name={item.name}
-                                                                                            image={item.image}
-                                                                                            category={item.category}
-                                                                                            size="xs"
-                                                                                            active={Boolean(swapReason)}
-                                                                                        />
-                                                                                        <div className="min-w-0">
-                                                                                            <p className="truncate font-bold text-white">{item.name}</p>
-                                                                                            <GoldPrice
-                                                                                                amount={item.price}
-                                                                                                iconClassName="h-3 w-3"
-                                                                                                className="font-mono text-[10px] font-bold text-role-gold"
-                                                                                            />
-                                                                                        </div>
-                                                                                    </div>
-                                                                                    {swapReason && (
-                                                                                        <span className="font-mono text-[9px] font-bold uppercase text-emerald-400 shrink-0">
-                                                                                            Counter
-                                                                                        </span>
-                                                                                    )}
-                                                                                </div>
-                                                                                <p className="text-[10.5px] font-semibold text-emerald-400 leading-snug">
-                                                                                    {item.statsSummary}
                                                                                 </p>
-                                                                                {swapReason ? (
-                                                                                    <p className="border-t border-white/10 pt-1.5 text-[10.5px] text-emerald-100 leading-snug">
-                                                                                        {swapReason}
-                                                                                    </p>
-                                                                                ) : (
-                                                                                    <p className="border-t border-white/10 pt-1.5 line-clamp-3 text-[10.5px] text-[#b9c2d3] leading-snug">
-                                                                                        {item.passiveDesc}
-                                                                                    </p>
-                                                                                )}
-                                                                            </TooltipContent>
-                                                                        </Tooltip>
-                                                                    );
-                                                                })}
-                                                            </div>
-
-                                                            {isDetailOpen && counterPlan && counterPlan.swappedIn.length > 0 && (
-                                                                <div className="space-y-1 border-t border-white/6 pt-1.5">
-                                                                    {counterPlan.swappedIn.map((sw) => {
-                                                                        const item = ITEM_MAP[sw.slug];
-                                                                        if (!item) return null;
-                                                                        return (
-                                                                            <p key={sw.slug} className="text-[10px] text-emerald-200/90 leading-snug">
-                                                                                <span className="font-bold text-emerald-400">{item.name}:</span> {sw.reason}
-                                                                            </p>
-                                                                        );
-                                                                    })}
-                                                                </div>
-                                                            )}
-
-                                                            {counterPlan && counterPlan.reserveItems.length > 0 && (
-                                                                <div className="space-y-1.5 border-t border-white/6 pt-2">
-                                                                    <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300/85">
-                                                                        Cadangan Late Game
-                                                                    </p>
-                                                                    <div className="grid grid-cols-1 xs:grid-cols-2 gap-1.5">
-                                                                        {counterPlan.reserveItems.map((res) => {
-                                                                            const item = ITEM_MAP[res.slug];
-                                                                            if (!item) return null;
-                                                                            return (
-                                                                                <Tooltip key={res.slug}>
-                                                                                    <TooltipTrigger
-                                                                                        type="button"
-                                                                                        className="flex w-full items-center gap-2 rounded border border-white/8 bg-white/[0.02] p-1.5 text-left transition hover:border-amber-400/40 focus:outline-none"
-                                                                                    >
-                                                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                                                        <img src={item.image} alt={item.name} className="h-6 w-6 rounded border border-white/12 shrink-0" />
-                                                                                        <div className="min-w-0 flex-1">
-                                                                                            <p className="truncate text-[10px] font-bold text-[#e6eaf2] leading-tight">{item.name}</p>
-                                                                                            <p className="truncate font-mono text-[9px] text-amber-300/85">{res.tag}</p>
-                                                                                            {isDetailOpen && (
-                                                                                                <p className="mt-1 text-[9.5px] text-[#9aa5b8] leading-snug">{res.reason}</p>
-                                                                                            )}
-                                                                                        </div>
-                                                                                    </TooltipTrigger>
-                                                                                    <TooltipContent
-                                                                                        side="top"
-                                                                                        sideOffset={6}
-                                                                                        className="w-64 max-w-[calc(100vw-2rem)] flex-col items-start gap-1.5 rounded-lg border border-white/15 bg-[#0c0f17]/98 p-2.5 text-left text-xs text-[#eaeef6] shadow-2xl backdrop-blur-xl"
-                                                                                    >
-                                                                                        <div className="flex w-full items-center justify-between gap-2">
-                                                                                            <span className="font-bold text-white">{item.name}</span>
-                                                                                            <GoldPrice amount={item.price} iconClassName="h-3 w-3" className="font-mono text-[10px] font-bold text-role-gold" />
-                                                                                        </div>
-                                                                                        <p className="text-[10.5px] font-semibold text-emerald-400 leading-snug">{item.statsSummary}</p>
-                                                                                        <p className="border-t border-white/10 pt-1.5 text-[10.5px] text-amber-100/95 leading-snug">{res.reason}</p>
-                                                                                    </TooltipContent>
-                                                                                </Tooltip>
-                                                                            );
-                                                                        })}
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                        </div>
-
-                                                        <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
-                                                            <div className="min-w-0 rounded-md border border-white/8 bg-[#0b0e16] p-2 flex items-start gap-2">
-                                                                {spellObj?.image && (
-                                                                    // eslint-disable-next-line @next/next/no-img-element
-                                                                    <img src={spellObj.image} alt={activeSpellName} className="h-7 w-7 rounded border border-white/12 shrink-0" />
-                                                                )}
-                                                                <div className="min-w-0">
-                                                                    <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-gold">{activeSpellName}</p>
-                                                                    <p className={cn("mt-0.5 text-[10px] text-[#9aa5b8] leading-snug", !isDetailOpen && "line-clamp-2")}>
-                                                                        {activeSpellReason}
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="min-w-0 rounded-md border border-white/8 bg-[#0b0e16] p-2 space-y-1">
-                                                                <div className="flex items-center justify-between gap-1.5">
-                                                                    <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-purple-300 truncate">
-                                                                        {counterPlan?.recommendedEmblem.mainEmblem ?? rec.hero.emblem.mainEmblem}
-                                                                    </p>
-                                                                    {counterPlan?.recommendedEmblem.changed && (
-                                                                        <span className="inline-flex items-center gap-1 font-mono text-[9px] font-bold text-emerald-400 shrink-0">
-                                                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                                                                            5v5
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                                <p className="text-[10px] font-semibold leading-snug text-[#dce2ee]">
-                                                                    {activeTalents.map((talent, tIdx) => {
-                                                                        const isSwapped =
-                                                                            Boolean(counterPlan?.recommendedEmblem.changed) &&
-                                                                            talent !== rec.hero.emblem.talents[tIdx];
-                                                                        return (
-                                                                            <span key={talent + "-" + tIdx}>
-                                                                                {tIdx > 0 && <span className="mx-1 text-[#5e687a]">·</span>}
-                                                                                <span className={isSwapped ? "font-bold text-emerald-300" : undefined}>{talent}</span>
+                                                                                <GoldPrice
+                                                                                    amount={item.price}
+                                                                                    iconClassName="h-3 w-3"
+                                                                                    className="font-mono text-[10px] font-bold text-role-gold"
+                                                                                />
+                                                                            </div>
+                                                                        </div>
+                                                                        {swapReason && (
+                                                                            <span className="font-mono text-[9px] font-bold uppercase text-positive shrink-0">
+                                                                                Counter
                                                                             </span>
-                                                                        );
-                                                                    })}
-                                                                </p>
-                                                                {(counterPlan?.recommendedEmblem.changed ? counterPlan.recommendedEmblem.reason : counterPlan?.emblemTweaks[0]) && (
-                                                                    <p className={cn("text-[10px] text-[#9aa5b8] leading-snug", !isDetailOpen && "line-clamp-2")}>
-                                                                        {counterPlan?.recommendedEmblem.changed ? counterPlan.recommendedEmblem.reason : counterPlan?.emblemTweaks[0]}
+                                                                        )}
+                                                                    </div>
+                                                                    <p className="text-[10.5px] font-semibold text-positive leading-snug">
+                                                                        {item.statsSummary}
                                                                     </p>
+                                                                    {swapReason ? (
+                                                                        <p className="border-t border-white/10 pt-1.5 text-[10.5px] text-emerald-100 leading-snug">
+                                                                            {swapReason}
+                                                                        </p>
+                                                                    ) : (
+                                                                        <p className="border-t border-white/10 pt-1.5 line-clamp-3 text-[10.5px] text-ink-secondary leading-snug">
+                                                                            {item.passiveDesc}
+                                                                        </p>
+                                                                    )}
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        );
+                                                    })}
+                                                </div>
+
+                                                {isDetailOpen && counterPlan && counterPlan.swappedIn.length > 0 && (
+                                                    <div className="space-y-1 border-t border-white/6 pt-2">
+                                                        {counterPlan.swappedIn.map((sw) => {
+                                                            const item = ITEM_MAP[sw.slug];
+                                                            if (!item) return null;
+                                                            return (
+                                                                <p
+                                                                    key={sw.slug}
+                                                                    className="text-[10.5px] text-emerald-100/90 leading-snug"
+                                                                >
+                                                                    <span className="font-bold text-positive">
+                                                                        {item.name}:
+                                                                    </span>{" "}
+                                                                    {sw.reason}
+                                                                </p>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+
+                                                {/* Reserve Items (with ItemIcon fallback) */}
+                                                {counterPlan && counterPlan.reserveItems.length > 0 && (
+                                                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                                        <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300/85 mr-0.5 shrink-0">
+                                                            Cadangan:
+                                                        </span>
+                                                        {counterPlan.reserveItems.map((res) => {
+                                                            const item = ITEM_MAP[res.slug];
+                                                            if (!item) return null;
+                                                            return (
+                                                                <Tooltip key={res.slug}>
+                                                                    <TooltipTrigger
+                                                                        type="button"
+                                                                        className="inline-flex items-center gap-1.5 rounded border border-white/10 bg-surface-0 px-1.5 py-1 text-left transition-colors hover:border-amber-400/45 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400"
+                                                                    >
+                                                                        <ItemIcon
+                                                                            name={item.name}
+                                                                            image={item.image}
+                                                                            category={item.category}
+                                                                            size="xs"
+                                                                            className="h-5 w-5 rounded-xs border-0"
+                                                                        />
+                                                                        <span className="text-[10px] font-semibold text-ink-primary whitespace-nowrap">
+                                                                            {item.name}
+                                                                        </span>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent
+                                                                        side="top"
+                                                                        sideOffset={6}
+                                                                        className="w-64 max-w-[calc(100vw-2rem)] flex-col items-start gap-1.5 rounded-md border border-white/15 bg-popover p-2.5 text-left text-xs text-popover-foreground shadow-xl"
+                                                                    >
+                                                                        <div className="flex w-full items-center justify-between gap-2">
+                                                                            <span className="font-bold text-white">
+                                                                                {item.name}
+                                                                            </span>
+                                                                            <GoldPrice
+                                                                                amount={item.price}
+                                                                                iconClassName="h-3 w-3"
+                                                                                className="font-mono text-[10px] font-bold text-role-gold"
+                                                                            />
+                                                                        </div>
+                                                                        <p className="font-mono text-[9.5px] uppercase text-amber-300">
+                                                                            {res.tag}
+                                                                        </p>
+                                                                        <p className="text-[10.5px] font-semibold text-positive leading-snug">
+                                                                            {item.statsSummary}
+                                                                        </p>
+                                                                        <p className="border-t border-white/10 pt-1.5 text-[10.5px] text-amber-100/95 leading-snug">
+                                                                            {res.reason}
+                                                                        </p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+
+                                                {/* Spell & Emblem Row */}
+                                                <div className="grid grid-cols-1 xs:grid-cols-2 gap-2 pt-1">
+                                                    <div className="min-w-0 rounded-md border border-white/8 bg-surface-0 p-2 flex items-start gap-2">
+                                                        {spellObj?.image && (
+                                                            // eslint-disable-next-line @next/next/no-img-element
+                                                            <img
+                                                                src={spellObj.image}
+                                                                alt={activeSpellName}
+                                                                className="h-7 w-7 rounded border border-white/12 shrink-0"
+                                                            />
+                                                        )}
+                                                        <div className="min-w-0">
+                                                            <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-gold">
+                                                                {activeSpellName}
+                                                            </p>
+                                                            <p
+                                                                className={cn(
+                                                                    "mt-0.5 text-[10px] text-ink-muted leading-snug",
+                                                                    !isDetailOpen && "line-clamp-2"
                                                                 )}
-                                                                {suppressNote && (
-                                                                    <p className="text-[9.5px] text-amber-300/90 leading-snug border-t border-white/6 pt-1">{suppressNote}</p>
-                                                                )}
-                                                            </div>
+                                                            >
+                                                                {activeSpellReason}
+                                                            </p>
                                                         </div>
                                                     </div>
-                                                );
-                                            })()}
+
+                                                    <div className="min-w-0 rounded-md border border-white/8 bg-surface-0 p-2 space-y-0.5">
+                                                        <div className="flex items-center justify-between gap-1.5">
+                                                            <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-jungle truncate">
+                                                                {counterPlan?.recommendedEmblem.mainEmblem ??
+                                                                    rec.hero.emblem.mainEmblem}
+                                                            </p>
+                                                            {counterPlan?.recommendedEmblem.changed && (
+                                                                <span className="inline-flex items-center gap-1 font-mono text-[9px] font-bold text-positive shrink-0">
+                                                                    <span className="h-1.5 w-1.5 rounded-full bg-positive" />
+                                                                    5v5
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <p className="text-[10px] font-semibold leading-snug text-ink-primary">
+                                                            {activeTalents.map((talent, tIdx) => {
+                                                                const isSwapped =
+                                                                    Boolean(counterPlan?.recommendedEmblem.changed) &&
+                                                                    talent !== rec.hero.emblem.talents[tIdx];
+                                                                return (
+                                                                    <span key={`${talent}-${tIdx}`}>
+                                                                        {tIdx > 0 && (
+                                                                            <span className="mx-1 text-ink-muted">·</span>
+                                                                        )}
+                                                                        <span
+                                                                            className={
+                                                                                isSwapped
+                                                                                    ? "font-bold text-emerald-300"
+                                                                                    : undefined
+                                                                            }
+                                                                        >
+                                                                            {talent}
+                                                                        </span>
+                                                                    </span>
+                                                                );
+                                                            })}
+                                                        </p>
+                                                        {isDetailOpen && cardEmblemNote && (
+                                                            <p className="pt-0.5 text-[10px] text-ink-muted leading-snug">
+                                                                {cardEmblemNote}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </motion.article>
                                 );
@@ -1156,7 +1271,7 @@ export function DraftAssistant() {
                         <button
                             type="button"
                             onClick={() => setShowAllRecs((v) => !v)}
-                            className="surface-panel w-full rounded-lg py-2.5 text-xs font-bold uppercase tracking-wide text-[#dce2ee] transition hover:border-white/25 hover:text-white"
+                            className="surface-panel w-full rounded-lg py-2.5 text-xs font-bold uppercase tracking-wide text-ink-primary transition-colors hover:border-white/25 hover:text-white"
                         >
                             {showAllRecs
                                 ? "Tampilkan Top 4 Saja"

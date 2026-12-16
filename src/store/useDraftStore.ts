@@ -1,8 +1,32 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { LaneRole, PartyMode, PickSide, PickSlot } from "@/types/mlbb";
+
+const safeStorage: StateStorage = {
+    getItem: (name) => {
+        try {
+            return window.localStorage.getItem(name);
+        } catch {
+            return null;
+        }
+    },
+    setItem: (name, value) => {
+        try {
+            window.localStorage.setItem(name, value);
+        } catch {
+            // Storage unavailable or quota exceeded in private browsing.
+        }
+    },
+    removeItem: (name) => {
+        try {
+            window.localStorage.removeItem(name);
+        } catch {
+            // Storage unavailable.
+        }
+    },
+};
 
 interface DraftState {
     selectedRole: LaneRole;
@@ -27,107 +51,107 @@ interface DraftState {
 export const useDraftStore = create<DraftState>()(
     persist(
         (set) => ({
-    selectedRole: "gold",
-    partyMode: "solo",
-    pickSide: "second",
-    pickSlot: "mid",
-    allySlugs: [],
-    enemySlugs: [],
-    bannedSlugs: [],
-
-    setSelectedRole: (role) => set({ selectedRole: role }),
-    setPartyMode: (mode) => set({ partyMode: mode }),
-    setPickSide: (side) =>
-        set((state) => ({
-            pickSide: side,
-            pickSlot:
-                side === "first" && state.enemySlugs.length === 0
-                    ? "early"
-                    : state.pickSlot,
-        })),
-    setPickSlot: (slot) => set({ pickSlot: slot }),
-
-    toggleAllyHero: (slug) =>
-        set((state) => {
-            if (state.allySlugs.includes(slug)) {
-                return {
-                    allySlugs: state.allySlugs.filter((s) => s !== slug),
-                };
-            }
-            if (state.allySlugs.length >= 4) {
-                return state;
-            }
-            return {
-                allySlugs: [...state.allySlugs, slug],
-                enemySlugs: state.enemySlugs.filter((s) => s !== slug),
-                bannedSlugs: state.bannedSlugs.filter((s) => s !== slug),
-            };
-        }),
-
-    removeAllyHero: (slug) =>
-        set((state) => ({
-            allySlugs: state.allySlugs.filter((s) => s !== slug),
-        })),
-
-    toggleEnemyHero: (slug) =>
-        set((state) => {
-            if (state.enemySlugs.includes(slug)) {
-                return {
-                    enemySlugs: state.enemySlugs.filter((s) => s !== slug),
-                };
-            }
-            if (state.enemySlugs.length >= 5) {
-                return state;
-            }
-            const nextEnemies = [...state.enemySlugs, slug];
-            const nextSlot: PickSlot =
-                nextEnemies.length >= 4
-                    ? "last"
-                    : nextEnemies.length >= 1 && state.pickSlot === "early"
-                        ? "mid"
-                        : state.pickSlot;
-
-            return {
-                enemySlugs: nextEnemies,
-                pickSlot: nextSlot,
-                allySlugs: state.allySlugs.filter((s) => s !== slug),
-                bannedSlugs: state.bannedSlugs.filter((s) => s !== slug),
-            };
-        }),
-
-    removeEnemyHero: (slug) =>
-        set((state) => ({
-            enemySlugs: state.enemySlugs.filter((s) => s !== slug),
-        })),
-
-    toggleBannedHero: (slug) =>
-        set((state) => {
-            if (state.bannedSlugs.includes(slug)) {
-                return {
-                    bannedSlugs: state.bannedSlugs.filter((s) => s !== slug),
-                };
-            }
-            if (state.bannedSlugs.length >= 10) {
-                return state;
-            }
-            return {
-                bannedSlugs: [...state.bannedSlugs, slug],
-                allySlugs: state.allySlugs.filter((s) => s !== slug),
-                enemySlugs: state.enemySlugs.filter((s) => s !== slug),
-            };
-        }),
-
-    resetDraft: () =>
-        set({
+            selectedRole: "gold",
+            partyMode: "solo",
+            pickSide: "second",
+            pickSlot: "mid",
             allySlugs: [],
             enemySlugs: [],
             bannedSlugs: [],
-            pickSlot: "mid",
+
+            setSelectedRole: (role) => set({ selectedRole: role }),
+            setPartyMode: (mode) => set({ partyMode: mode }),
+            setPickSide: (side) =>
+                set((state) => ({
+                    pickSide: side,
+                    pickSlot:
+                        side === "first" && state.enemySlugs.length === 0
+                            ? "early"
+                            : state.pickSlot,
+                })),
+            setPickSlot: (slot) => set({ pickSlot: slot }),
+
+            toggleAllyHero: (slug) =>
+                set((state) => {
+                    if (state.allySlugs.includes(slug)) {
+                        return {
+                            allySlugs: state.allySlugs.filter((s) => s !== slug),
+                        };
+                    }
+                    if (state.allySlugs.length >= 4) {
+                        return state;
+                    }
+                    return {
+                        allySlugs: [...state.allySlugs, slug],
+                        enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+                        bannedSlugs: state.bannedSlugs.filter((s) => s !== slug),
+                    };
+                }),
+
+            removeAllyHero: (slug) =>
+                set((state) => ({
+                    allySlugs: state.allySlugs.filter((s) => s !== slug),
+                })),
+
+            toggleEnemyHero: (slug) =>
+                set((state) => {
+                    if (state.enemySlugs.includes(slug)) {
+                        return {
+                            enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+                        };
+                    }
+                    if (state.enemySlugs.length >= 5) {
+                        return state;
+                    }
+                    const nextEnemies = [...state.enemySlugs, slug];
+                    const nextSlot: PickSlot =
+                        nextEnemies.length >= 4
+                            ? "last"
+                            : nextEnemies.length >= 1 && state.pickSlot === "early"
+                                ? "mid"
+                                : state.pickSlot;
+
+                    return {
+                        enemySlugs: nextEnemies,
+                        pickSlot: nextSlot,
+                        allySlugs: state.allySlugs.filter((s) => s !== slug),
+                        bannedSlugs: state.bannedSlugs.filter((s) => s !== slug),
+                    };
+                }),
+
+            removeEnemyHero: (slug) =>
+                set((state) => ({
+                    enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+                })),
+
+            toggleBannedHero: (slug) =>
+                set((state) => {
+                    if (state.bannedSlugs.includes(slug)) {
+                        return {
+                            bannedSlugs: state.bannedSlugs.filter((s) => s !== slug),
+                        };
+                    }
+                    if (state.bannedSlugs.length >= 10) {
+                        return state;
+                    }
+                    return {
+                        bannedSlugs: [...state.bannedSlugs, slug],
+                        allySlugs: state.allySlugs.filter((s) => s !== slug),
+                        enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+                    };
+                }),
+
+            resetDraft: () =>
+                set({
+                    allySlugs: [],
+                    enemySlugs: [],
+                    bannedSlugs: [],
+                    pickSlot: "mid",
+                }),
         }),
-}),
         {
             name: "mlbbdraft-session-v1",
-            storage: createJSONStorage(() => localStorage),
+            storage: createJSONStorage(() => safeStorage),
             skipHydration: true,
             partialize: (state) => ({
                 selectedRole: state.selectedRole,

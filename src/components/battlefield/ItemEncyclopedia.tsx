@@ -42,7 +42,10 @@ export function ItemEncyclopedia({
                 item.name.toLowerCase().includes(q) ||
                 (item.formerName && item.formerName.toLowerCase().includes(q)) ||
                 item.statsSummary.toLowerCase().includes(q) ||
-                item.passiveDesc.toLowerCase().includes(q)
+                (item.uniqueAttribute && item.uniqueAttribute.toLowerCase().includes(q)) ||
+                (item.passiveName && item.passiveName.toLowerCase().includes(q)) ||
+                item.passiveDesc.toLowerCase().includes(q) ||
+                (item.bestAgainst && item.bestAgainst.toLowerCase().includes(q))
             );
         });
     }, [query, catFilter, onlyPatch2223]);
@@ -62,8 +65,8 @@ export function ItemEncyclopedia({
                             className={cn(
                                 "rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition shrink-0",
                                 catFilter === "all"
-                                    ? "bg-role-gold text-[#080a0f] font-bold"
-                                    : "text-[#8a94a6] hover:bg-white/5 hover:text-white"
+                                    ? "bg-role-gold text-[#090a0d] font-bold"
+                                    : "text-ink-muted hover:bg-white/5 hover:text-white"
                             )}
                         >
                             Semua ({ITEMS.length})
@@ -81,8 +84,8 @@ export function ItemEncyclopedia({
                                         className={cn(
                                             "rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition shrink-0",
                                             catFilter === cat
-                                                ? cn("bg-white/10 ring-1 ring-inset ring-white/10", meta.color)
-                                                : "text-[#8a94a6] hover:bg-white/5 hover:text-white"
+                                                ? cn("bg-surface-2 ring-1 ring-inset ring-white/12", meta.color)
+                                                : "text-ink-muted hover:bg-white/5 hover:text-white"
                                         )}
                                     >
                                         {meta.label} ({count})
@@ -94,13 +97,18 @@ export function ItemEncyclopedia({
 
                     <div className="flex flex-col md:flex-row md:items-center gap-2">
                         <div className="relative flex-1 md:w-52 min-w-0">
-                            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6b7485]" />
+                            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                            <label htmlFor="item-search-input" className="sr-only">
+                                Cari item equipment
+                            </label>
                             <input
-                                type="text"
+                                id="item-search-input"
+                                name="itemSearch"
+                                type="search"
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder="Cari item, pasif, anti-heal..."
-                                className="w-full rounded-md border border-white/10 bg-[#080a0f] py-1.5 pl-8 pr-7 text-xs text-white placeholder:text-[#636c7d] focus:border-role-gold focus:outline-none"
+                                className="h-9 w-full rounded-md border border-white/10 bg-surface-0 pl-8 pr-7 text-xs text-white placeholder:text-ink-muted focus:border-role-gold focus:outline-none"
                             />
                             {query && (
                                 <button
@@ -122,11 +130,11 @@ export function ItemEncyclopedia({
                                     "inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase transition shrink-0",
                                     onlyPatch2223
                                         ? "border-role-gold/50 bg-role-gold/15 text-role-gold"
-                                        : "border-white/10 bg-[#080a0f] text-[#8a94a6] hover:text-white"
+                                        : "border-white/10 bg-surface-0 text-ink-muted hover:text-white"
                                 )}
                             >
                                 <Flame className="h-3 w-3" />
-                                <span>2.2.38</span>
+                                <span>Diubah</span>
                             </button>
 
                             <button
@@ -136,7 +144,7 @@ export function ItemEncyclopedia({
                                     "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition shrink-0",
                                     showRules
                                         ? "border-role-mid bg-role-mid/12 text-role-mid"
-                                        : "border-white/10 bg-[#080a0f] text-[#c5cddb] hover:border-white/25 hover:text-white"
+                                        : "border-white/10 bg-surface-0 text-ink-secondary hover:border-white/25 hover:text-white"
                                 )}
                             >
                                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
@@ -149,7 +157,7 @@ export function ItemEncyclopedia({
                 {showRules && (
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-px overflow-hidden rounded-lg border border-white/8 bg-white/8">
                         {ITEM_MECHANIC_RULES.map((rule) => (
-                            <div key={rule.id} className="bg-[#0b0e16] p-3 space-y-1">
+                            <div key={rule.id} className="bg-surface-0 p-3 space-y-1">
                                 <p className="font-mono text-[11px] font-bold uppercase text-role-mid">
                                     {rule.title}
                                 </p>

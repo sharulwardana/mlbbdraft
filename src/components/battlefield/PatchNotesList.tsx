@@ -82,8 +82,8 @@ export function PatchNotesList() {
                             className={cn(
                                 "rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition shrink-0",
                                 active
-                                    ? "bg-role-gold text-[#080a0f] font-bold"
-                                    : "text-[#8a94a6] hover:bg-white/5 hover:text-white"
+                                    ? "bg-role-gold text-[#090a0d] font-bold"
+                                    : "text-ink-muted hover:bg-white/5 hover:text-white"
                             )}
                         >
                             {label}

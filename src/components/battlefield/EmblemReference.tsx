@@ -29,7 +29,7 @@ export function EmblemReference() {
                         >
                             <div className="flex items-center gap-3">
                                 {emblem.image && (
-                                    <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-role-jungle/35 bg-[#0b0e16] p-1 shrink-0">
+                                    <span className="flex h-11 w-11 items-center justify-center rounded-md border border-role-jungle/35 bg-surface-0 p-1 shrink-0">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
                                             src={emblem.image}
@@ -49,7 +49,7 @@ export function EmblemReference() {
                                 {emblem.attributes.map((attr) => (
                                     <span
                                         key={attr}
-                                        className="rounded border border-white/10 bg-[#080a0f] px-2 py-0.5 font-mono text-[10px] text-[#dce2ee]"
+                                        className="rounded-sm border border-white/10 bg-surface-0 px-2 py-0.5 font-mono text-[10px] text-ink-primary"
                                     >
                                         {attr}
                                     </span>
@@ -76,8 +76,8 @@ export function EmblemReference() {
                                 className={cn(
                                     "rounded-md px-3 py-1 text-xs font-semibold transition",
                                     tierFilter === tier
-                                        ? "bg-role-gold text-[#080a0f] font-bold"
-                                        : "text-[#8a94a6] hover:text-white"
+                                        ? "bg-role-gold text-[#090a0d] font-bold"
+                                        : "text-ink-muted hover:text-white"
                                 )}
                             >
                                 {tier === "all" ? "Semua Tier" : `Tier ${tier}`}
@@ -96,7 +96,7 @@ export function EmblemReference() {
                             )}
                         >
                             {talent.image && (
-                                <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/12 bg-[#0b0e16] p-1 shrink-0">
+                                <span className="flex h-10 w-10 items-center justify-center rounded-md border border-white/12 bg-surface-0 p-1 shrink-0">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
                                         src={talent.image}
@@ -133,7 +133,7 @@ export function EmblemReference() {
             {/* 12 Battle Spells */}
             <section className="space-y-3">
                 <h2 className="font-display text-lg font-bold uppercase tracking-wider text-white">
-                    12 Battle Spell (Patch 2.2.23)
+                    12 Battle Spell
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                     {spells.map((spell) => (
@@ -145,7 +145,7 @@ export function EmblemReference() {
                             )}
                         >
                             {spell.image && (
-                                <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-[#0b0e16] shrink-0">
+                                <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border border-white/12 bg-surface-0 shrink-0">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img
                                         src={spell.image}

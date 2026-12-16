@@ -131,5 +131,6 @@ export const HERO_PORTRAITS: Record<string, string> = {
   "obsidia": "/images/heroes/obsidia.png",
   "sora": "/images/heroes/sora.png",
   "marcel": "/images/heroes/marcel.png",
-  "hirara": "/images/heroes/hirara.png"
+  "hirara": "/images/heroes/hirara.png",
+  "dori": "/images/heroes/dori.png"
 };

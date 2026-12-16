@@ -1963,56 +1963,6 @@ function mergeCounterLists(
     return merged;
 }
 
-function enrichBidirectionalCounters(heroes: Hero[]): Hero[] {
-    const bySlug = new Map(heroes.map((h) => [h.slug, h]));
-    const strongMap = new Map<string, { heroSlug: string; reason: string }[]>(
-        heroes.map((h) => [h.slug, [...h.counters.strongAgainst]])
-    );
-    const weakMap = new Map<string, { heroSlug: string; reason: string }[]>(
-        heroes.map((h) => [h.slug, [...h.counters.weakAgainst]])
-    );
-
-    for (const h of heroes) {
-        for (const w of h.counters.weakAgainst) {
-            const counterHero = bySlug.get(w.heroSlug);
-            const targetStrong = strongMap.get(w.heroSlug);
-            if (
-                counterHero &&
-                targetStrong &&
-                targetStrong.length < 10 &&
-                !targetStrong.some((c) => c.heroSlug === h.slug)
-            ) {
-                targetStrong.push({
-                    heroSlug: h.slug,
-                    reason: counterHero.name + " efektif menekan " + h.name + ": " + w.reason,
-                });
-            }
-        }
-        for (const s of h.counters.strongAgainst) {
-            const victimHero = bySlug.get(s.heroSlug);
-            const targetWeak = weakMap.get(s.heroSlug);
-            if (
-                victimHero &&
-                targetWeak &&
-                targetWeak.length < 10 &&
-                !targetWeak.some((c) => c.heroSlug === h.slug)
-            ) {
-                targetWeak.push({
-                    heroSlug: h.slug,
-                    reason: victimHero.name + " kesulitan melawan " + h.name + ": " + s.reason,
-                });
-            }
-        }
-    }
-
-    return heroes.map((h) => ({
-        ...h,
-        counters: {
-            strongAgainst: strongMap.get(h.slug) ?? h.counters.strongAgainst,
-            weakAgainst: weakMap.get(h.slug) ?? h.counters.weakAgainst,
-        },
-    }));
-}
 function mergeOfficialData(hero: Hero): Hero {
     const canonicalSlug = SLUG_ALIASES[hero.slug] ?? hero.slug;
     const official = OFFICIAL_BY_SLUG.get(canonicalSlug);
@@ -2059,7 +2009,7 @@ function mergeOfficialData(hero: Hero): Hero {
         baseStats.banRate >= 25 || liveTier === "S+"
             ? hero.stats.mustBanReason ??
             patchMeta?.summary ??
-            `Tekanan ban ${baseStats.banRate.toFixed(1)}% (WR ${baseStats.winRate.toFixed(1)}%) di Mythical Glory+ Patch 2.2.23.`
+            `Tekanan ban ${baseStats.banRate.toFixed(1)}% (WR ${baseStats.winRate.toFixed(1)}%) di Mythical Glory+ Patch ${OFFICIAL_SYNC.patchVersion ?? "2.2.38"}.`
             : undefined;
 
     return {

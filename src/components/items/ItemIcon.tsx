@@ -7,12 +7,12 @@ import { Item } from "@/types/mlbb";
 
 const FALLBACK_META: Record<
     Item["category"],
-    { icon: typeof Swords; color: string; ring: string }
+    { icon: typeof Swords; color: string }
 > = {
-    attack: { icon: Swords, color: "text-role-exp", ring: "border-role-exp/35" },
-    magic: { icon: Wand2, color: "text-role-mid", ring: "border-role-mid/35" },
-    defense: { icon: Shield, color: "text-emerald-400", ring: "border-emerald-400/35" },
-    movement: { icon: Footprints, color: "text-role-roam", ring: "border-role-roam/35" },
+    attack: { icon: Swords, color: "text-role-exp" },
+    magic: { icon: Wand2, color: "text-role-mid" },
+    defense: { icon: Shield, color: "text-positive" },
+    movement: { icon: Footprints, color: "text-role-roam" },
 };
 
 export function ItemIcon({
@@ -35,19 +35,19 @@ export function ItemIcon({
     const Icon = meta.icon;
 
     const sizeClass = {
-        xs: "h-7 w-7 rounded",
-        sm: "h-9 w-9 rounded-md",
+        xs: "h-7 w-7 rounded-sm",
+        sm: "h-9 w-9 rounded",
         md: "h-11 w-11 rounded-md",
-        lg: "h-13 w-13 rounded-lg",
+        lg: "h-13 w-13 rounded-md",
     }[size];
 
     return (
         <span
             className={cn(
-                "relative inline-flex items-center justify-center overflow-hidden border bg-[#0b0e16] shadow-inner shrink-0 transition-all",
+                "relative inline-flex items-center justify-center overflow-hidden border bg-surface-0 shrink-0 transition-colors",
                 sizeClass,
                 active
-                    ? "border-role-gold ring-2 ring-role-gold/25"
+                    ? "border-role-gold ring-1 ring-role-gold/30"
                     : "border-white/12 group-hover:border-white/25",
                 className
             )}
@@ -64,10 +64,6 @@ export function ItemIcon({
             ) : (
                 <Icon className={cn("h-4 w-4", meta.color)} />
             )}
-            <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/10"
-            />
         </span>
     );
 }

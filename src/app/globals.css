@@ -4,16 +4,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Breakpoint 7 layar: Mobile S (default 320px) hingga 4K (2560px) */
+/* Responsive breakpoints: Mobile S (320px) through 4K (2560px+) */
 @theme {
   --breakpoint-xs: 23.4375rem; /* 375px - Mobile M */
   --breakpoint-ml: 26.5625rem; /* 425px - Mobile L */
   --breakpoint-md: 48rem; /* 768px - Tablet */
   --breakpoint-lg: 64rem; /* 1024px - Laptop */
-  --breakpoint-xl: 80rem; /* 1280px */
-  --breakpoint-2xl: 90rem; /* 1440px - Laptop L */
-  --breakpoint-3xl: 120rem; /* 1920px - Full HD+ */
-  --breakpoint-4k: 160rem; /* 2560px - 4K Monitor */
+  --breakpoint-xl: 80rem; /* 1280px - Standard Laptop */
+  --breakpoint-2xl: 90rem; /* 1440px - Large Laptop */
+  --breakpoint-3xl: 120rem; /* 1920px - Full HD */
+  --breakpoint-4k: 160rem; /* 2560px - QHD / 4K */
 }
 
 @theme inline {
@@ -40,40 +40,65 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
 
-  /* Warna 5 Role MLBB (seimbang, kontras tinggi tanpa neon berlebihan) */
-  --color-role-gold: #e0af54;
-  --color-role-exp: #e5834b;
-  --color-role-mid: #5da3e2;
-  --color-role-jungle: #a57fe2;
-  --color-role-roam: #4bb5a6;
+  /* Surface hierarchy (Tactical Obsidian Broadcast) */
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
 
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  /* Neutral text hierarchy (WCAG 2.2 AA tuned on obsidian) */
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  /* MLBB 5-Lane semantic tokens (restrained, high-contrast) */
+  --color-role-gold: #d9ab57;
+  --color-role-exp: #e08352;
+  --color-role-mid: #5da1e0;
+  --color-role-jungle: #a382de;
+  --color-role-roam: #4bb2a1;
+
+  /* Competitive draft team accents */
+  --color-ally: #5da1e0;
+  --color-enemy: #db6671;
+  --color-positive: #45b887;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
 }
 
 :root,
 .dark {
-  --background: #080a0f;
-  --foreground: #eaeef6;
-  --card: #10131c;
-  --card-foreground: #eaeef6;
-  --popover: #141824;
-  --popover-foreground: #eaeef6;
-  --primary: #e0af54;
-  --primary-foreground: #080a0f;
-  --secondary: #171b27;
-  --secondary-foreground: #dce2ee;
-  --muted: #151924;
-  --muted-foreground: #8a94a6;
-  --accent: #1c2231;
-  --accent-foreground: #f4f7fc;
-  --destructive: #e0616c;
+  --surface-0: #090a0d;
+  --surface-1: #0f1217;
+  --surface-2: #141820;
+  --surface-3: #1b202b;
+
+  --ink-primary: #eef0f4;
+  --ink-secondary: #adb6c4;
+  --ink-muted: #848f9f;
+
+  --background: var(--surface-0);
+  --foreground: var(--ink-primary);
+  --card: var(--surface-1);
+  --card-foreground: var(--ink-primary);
+  --popover: #12151c;
+  --popover-foreground: var(--ink-primary);
+  --primary: #d9ab57;
+  --primary-foreground: #090a0d;
+  --secondary: var(--surface-2);
+  --secondary-foreground: #dce1ea;
+  --muted: #12151c;
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--surface-3);
+  --accent-foreground: #f4f6fa;
+  --destructive: #db6671;
   --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.11);
-  --ring: #e0af54;
-  --radius: 0.5rem;
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: #d9ab57;
+  --radius: 0.375rem;
 }
 
 @layer base {
@@ -83,83 +108,105 @@
 
   html {
     @apply font-sans;
-    background-color: #080a0f;
-    scroll-behavior: smooth;
+    background-color: var(--surface-0);
     color-scheme: dark;
+    scrollbar-color: rgba(255, 255, 255, 0.18) #090a0d;
+    scrollbar-width: thin;
     @media (min-width: 120rem) {
-      font-size: 17px;
+      font-size: 16.5px;
     }
     @media (min-width: 160rem) {
-      font-size: 19px;
+      font-size: 18px;
     }
+    @media (min-width: 220rem) {
+      font-size: 20px;
+    }
+  }
+
+  html::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  html::-webkit-scrollbar-track {
+    background: #090a0d;
+  }
+  html::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+    border: 2px solid #090a0d;
+    border-radius: 9999px;
+  }
+  html::-webkit-scrollbar-thumb:hover {
+    background: rgba(217, 171, 87, 0.5);
   }
 
   body {
     @apply text-foreground antialiased;
-    background-color: #080a0f;
+    background-color: var(--surface-0);
     min-width: 320px;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    background-image:
-      radial-gradient(ellipse 80% 38% at 50% 0%, rgba(224, 175, 84, 0.07), transparent 68%),
-      radial-gradient(ellipse 60% 30% at 85% 0%, rgba(93, 163, 226, 0.05), transparent 62%);
-    background-repeat: no-repeat;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(217, 171, 87, 0.8);
+    outline-offset: 2px;
   }
 }
 
-/* Liquid Glass Mobile Dock (bening tanpa bayangan hitam luar) */
-.liquid-glass-dock {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.12) 0%,
-    rgba(255, 255, 255, 0.04) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
-    inset 0 -1px 0.5px rgba(255, 255, 255, 0.07);
-  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
-  backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Mobile floating bottom navigation (restrained dark frosted bar) */
+.mobile-dock {
+  background: rgba(15, 18, 23, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.75);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .liquid-glass-dock {
-    background: rgba(16, 20, 30, 0.92);
+  .mobile-dock {
+    background: rgba(15, 18, 23, 0.96);
   }
 }
 
-.liquid-glass-active {
-  background: linear-gradient(
-    180deg,
-    rgba(224, 175, 84, 0.28) 0%,
-    rgba(224, 175, 84, 0.12) 100%
-  );
-  border: 1px solid rgba(246, 210, 133, 0.36);
-  box-shadow: inset 0 1px 0.5px rgba(255, 244, 214, 0.36);
+.mobile-dock-active {
+  background: rgba(217, 171, 87, 0.14);
+  border: 1px solid rgba(217, 171, 87, 0.35);
 }
+
 @utility font-display {
   font-family: var(--font-barlow), system-ui, sans-serif;
 }
 
-/* Permukaan berlapis ala esports tracker modern (top sheen + border halus) */
+/* Flat architectural hairline surfaces (no glossy gradients or neon glow) */
 @utility surface-panel {
-  background: linear-gradient(180deg, rgba(21, 26, 38, 0.92) 0%, rgba(15, 19, 28, 0.96) 100%);
+  background-color: var(--surface-1);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.045),
-    0 10px 30px -15px rgba(0, 0, 0, 0.65);
 }
 
 @utility surface-header {
-  background: rgba(11, 14, 21, 0.72);
+  background-color: rgba(12, 14, 19, 0.92);
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 @utility surface-inset {
-  background: rgba(8, 10, 15, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.065);
+  background-color: var(--surface-0);
+  border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* Container adaptif Mobile S (320px) hingga 4K (2560px) */
+/* Adaptive container: 320px through 4K (3840px) */
 @utility container-mlbb {
   width: 100%;
   margin-inline: auto;
@@ -178,10 +225,10 @@
     max-width: 86rem;
   }
   @media (min-width: 120rem) {
-    max-width: 94rem;
+    max-width: 96rem;
   }
   @media (min-width: 160rem) {
-    max-width: 108rem;
+    max-width: 112rem;
     padding-inline: 3rem;
   }
 }
@@ -196,7 +243,7 @@
 
 @utility custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
   &::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -205,10 +252,10 @@
     background: transparent;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.16);
     border-radius: 9999px;
   }
   &::-webkit-scrollbar-thumb:hover {
-    background: rgba(224, 175, 84, 0.45);
+    background: rgba(217, 171, 87, 0.5);
   }
 }

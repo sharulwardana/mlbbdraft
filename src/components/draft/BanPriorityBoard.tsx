@@ -57,43 +57,46 @@ export function BanPriorityBoard() {
     };
 
     return (
-        <div className="space-y-3.5">
-            {/* Control Toolbar: Search + Lane Filter + Counter */}
+        <div className="space-y-4">
+            {/* Control Toolbar */}
             <div className="surface-panel space-y-2.5 rounded-lg p-2.5">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-                    {/* Search Input (Cari dari 133 Hero) */}
                     <div className="relative flex-1 min-w-0 md:max-w-sm">
-                        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6b7485]" />
+                        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                        <label htmlFor="ban-hero-search" className="sr-only">
+                            Cari hero untuk di-ban
+                        </label>
                         <input
-                            type="text"
+                            id="ban-hero-search"
+                            name="banHeroSearch"
+                            type="search"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyDown={handleSearchEnter}
                             placeholder={`Cari hero untuk di-ban (${HEROES.length} hero)...`}
-                            className="w-full rounded-md border border-white/10 bg-[#080a0f] py-1.5 pl-8 pr-7 text-xs text-white placeholder:text-[#636c7d] focus:border-rose-400 focus:outline-none"
+                            className="h-9 w-full rounded-md border border-white/10 bg-surface-0 pl-8 pr-7 text-xs text-white placeholder:text-ink-muted focus:border-enemy focus:outline-none"
                         />
                         {searchQuery && (
                             <button
                                 type="button"
                                 onClick={() => setSearchQuery("")}
                                 aria-label="Hapus pencarian ban"
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6b7485] hover:text-white"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted hover:text-white"
                             >
                                 <X className="h-3.5 w-3.5" />
                             </button>
                         )}
                     </div>
 
-                    {/* Counter & Reset */}
                     <div className="flex items-center justify-between md:justify-end gap-2 shrink-0 px-0.5">
-                        <span className="font-mono text-[11px] font-bold text-rose-400 tabular-nums">
+                        <span className="font-mono text-[11px] font-bold text-enemy tabular-nums">
                             DI-BAN: {bannedSlugs.length} / 10
                         </span>
                         {bannedSlugs.length > 0 && (
                             <button
                                 type="button"
                                 onClick={resetDraft}
-                                className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#080a0f] px-2 py-1 text-[11px] font-semibold text-[#c5cddb] transition hover:border-white/25 hover:text-white"
+                                className="inline-flex h-8 items-center gap-1 rounded-md border border-white/12 bg-surface-0 px-2.5 text-[11px] font-semibold text-ink-secondary transition hover:border-white/25 hover:text-white"
                             >
                                 <RotateCcw className="h-3 w-3" />
                                 <span>Reset Draft</span>
@@ -102,16 +105,17 @@ export function BanPriorityBoard() {
                     </div>
                 </div>
 
-                {/* Lane Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1 border-t border-white/6 pt-2">
+                {/* Lane Filter Strip */}
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-white/6 pt-2">
                     <button
                         type="button"
+                        aria-pressed={roleFilter === "all"}
                         onClick={() => setRoleFilter("all")}
                         className={cn(
-                            "rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition shrink-0",
+                            "rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors shrink-0",
                             roleFilter === "all"
-                                ? "bg-rose-400 text-[#080a0f] font-bold"
-                                : "text-[#8a94a6] hover:bg-white/5 hover:text-white"
+                                ? "bg-enemy text-[#090a0d] font-bold"
+                                : "text-ink-muted hover:bg-white/5 hover:text-white"
                         )}
                     >
                         Semua
@@ -120,12 +124,13 @@ export function BanPriorityBoard() {
                         <button
                             key={role.id}
                             type="button"
+                            aria-pressed={roleFilter === role.id}
                             onClick={() => setRoleFilter(role.id)}
                             className={cn(
-                                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition shrink-0",
+                                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors shrink-0",
                                 roleFilter === role.id
-                                    ? cn("bg-white/10 ring-1 ring-inset ring-white/10", role.colorClass)
-                                    : "text-[#8a94a6] hover:bg-white/5 hover:text-white"
+                                    ? cn("bg-surface-2 ring-1 ring-inset ring-white/12", role.colorClass)
+                                    : "text-ink-muted hover:bg-white/5 hover:text-white"
                             )}
                         >
                             <LaneIcon role={role.id} className="h-3.5 w-3.5 shrink-0" />
@@ -134,10 +139,10 @@ export function BanPriorityBoard() {
                     ))}
                 </div>
 
-                {/* Strip Hero yang Sedang Di-Ban (1-Klik Unban) */}
+                {/* Active Bans Strip */}
                 {bannedSlugs.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 border-t border-white/6 pt-2">
-                        <span className="font-mono text-[10px] font-bold uppercase text-[#7f899c] mr-1">
+                        <span className="font-mono text-[10px] font-bold uppercase text-ink-muted mr-1">
                             Aktif:
                         </span>
                         {bannedSlugs.map((slug) => {
@@ -149,13 +154,13 @@ export function BanPriorityBoard() {
                                     type="button"
                                     onClick={() => toggleBannedHero(slug)}
                                     title={`Klik untuk batal ban ${hero.name}`}
-                                    className="inline-flex items-center gap-1.5 rounded-md border border-rose-400/45 bg-rose-500/12 pl-1 pr-2 py-0.5 text-[11px] font-semibold text-rose-100 transition hover:bg-rose-500/25"
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-enemy/45 bg-enemy/12 pl-1 pr-2 py-0.5 text-[11px] font-semibold text-rose-100 transition hover:bg-enemy/25"
                                 >
                                     <HeroAvatar hero={hero} size="xs" className="h-4 w-4 grayscale" />
-                                    <span className="line-through decoration-rose-400/70">
+                                    <span className="line-through decoration-enemy/75">
                                         {hero.name}
                                     </span>
-                                    <X className="h-3 w-3 text-rose-300" />
+                                    <X className="h-3 w-3 text-rose-200" />
                                 </button>
                             );
                         })}
@@ -163,40 +168,37 @@ export function BanPriorityBoard() {
                 )}
             </div>
 
-            {/* Dense Esports Ban Table */}
+            {/* Ban Table */}
             <div className="surface-panel overflow-x-auto rounded-lg">
                 {isSearching && (
-                    <div className="flex items-center justify-between border-b border-white/6 bg-white/2 px-3.5 py-1.5 font-mono text-[10px] text-[#9aa5b8]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/6 bg-surface-0/50 px-3.5 py-2 font-mono text-[10px] text-ink-secondary">
                         <span>
-                            Menampilkan {displayedHeroes.length} hasil untuk &ldquo;{searchQuery.trim()}&rdquo;
+                            {displayedHeroes.length} hasil untuk &ldquo;{searchQuery.trim()}&rdquo;
                         </span>
-                        <span>Tekan Enter untuk cepat ban hasil #1</span>
+                        <span>Enter = cepat ban hasil #1</span>
                     </div>
                 )}
 
                 <table className="w-full border-collapse text-left">
                     <thead>
-                        <tr className="surface-header text-[10px] font-bold uppercase tracking-wider text-[#7f899c]">
-                            <th className="hidden sm:table-cell w-9 py-3 pl-3 pr-1 text-center">#</th>
-                            <th className="py-3 pl-2.5 pr-1.5 sm:px-2">Hero</th>
-                            <th className="hidden xs:table-cell py-3 px-2">Lane</th>
-                            <th className="hidden ml:table-cell py-3 px-2 text-center">Tier</th>
-                            <th className="py-3 px-1.5 sm:px-2 text-right whitespace-nowrap">Ban</th>
-                            <th className="hidden sm:table-cell py-3 px-2 text-right">
+                        <tr className="surface-header text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                            <th scope="col" className="hidden sm:table-cell w-10 py-3 pl-3 pr-1 text-center">#</th>
+                            <th scope="col" className="py-3 pl-2.5 pr-1.5 sm:px-2">Hero</th>
+                            <th scope="col" className="hidden xs:table-cell py-3 px-2 whitespace-nowrap">Lane</th>
+                            <th scope="col" className="hidden ml:table-cell py-3 px-2 text-center whitespace-nowrap">Tier</th>
+                            <th scope="col" className="py-3 px-1.5 sm:px-2 text-right whitespace-nowrap">Ban</th>
+                            <th scope="col" className="hidden sm:table-cell py-3 px-2 text-right whitespace-nowrap">
                                 Win Rate
                             </th>
-                            <th className="hidden lg:table-cell py-3 px-3">Catatan Meta</th>
-                            <th className="py-3 pl-1 pr-2.5 sm:pl-2 sm:pr-3.5 text-right">Aksi</th>
+                            <th scope="col" className="hidden lg:table-cell py-3 px-3">Catatan Meta</th>
+                            <th scope="col" className="py-3 pl-1 pr-2.5 sm:pl-2 sm:pr-3.5 text-right whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
 
-                    <tbody className="divide-y divide-white/5 text-xs">
+                    <tbody className="divide-y divide-white/5.5 text-xs">
                         {displayedHeroes.length === 0 ? (
                             <tr>
-                                <td
-                                    colSpan={8}
-                                    className="py-8 text-center text-xs text-[#7f899c]"
-                                >
+                                <td colSpan={8} className="py-8 text-center text-xs text-ink-muted">
                                     Hero tidak ditemukan. Coba ubah kata kunci atau pilih{" "}
                                     <button
                                         type="button"
@@ -204,7 +206,7 @@ export function BanPriorityBoard() {
                                             setSearchQuery("");
                                             setRoleFilter("all");
                                         }}
-                                        className="font-semibold text-rose-400 underline underline-offset-2 hover:text-rose-300"
+                                        className="font-semibold text-enemy underline underline-offset-2 hover:text-rose-300"
                                     >
                                         Semua Lane
                                     </button>
@@ -222,10 +224,10 @@ export function BanPriorityBoard() {
                                         key={hero.slug}
                                         className={cn(
                                             "group transition-colors",
-                                            isBanned ? "bg-rose-500/8" : "hover:bg-white/4"
+                                            isBanned ? "bg-enemy/8" : "hover:bg-white/3"
                                         )}
                                     >
-                                        <td className="hidden sm:table-cell py-2.5 pl-3 pr-1 text-center font-mono text-[11px] text-[#6d7789] tabular-nums">
+                                        <td className="hidden sm:table-cell py-2.5 pl-3 pr-1 text-center font-mono text-[11px] text-ink-muted tabular-nums">
                                             {idx + 1}
                                         </td>
 
@@ -241,20 +243,20 @@ export function BanPriorityBoard() {
                                                 />
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-1.5">
-                                                        <p
+                                                        <span
                                                             className={cn(
                                                                 "truncate font-semibold transition-colors",
                                                                 isBanned
-                                                                    ? "text-[#8e98aa] line-through"
+                                                                    ? "text-ink-muted line-through"
                                                                     : "text-white group-hover:text-role-gold"
                                                             )}
                                                         >
                                                             {hero.name}
-                                                        </p>
+                                                        </span>
                                                         <TierBadge tier={hero.tier} size="xs" className="ml:hidden" />
                                                         <PatchBadge status={hero.patchStatus} compact />
                                                     </div>
-                                                    <p className="truncate text-[10px] text-[#7f899c]">
+                                                    <p className="truncate text-[10.5px] text-ink-muted">
                                                         {hero.classes.join(" / ")}
                                                     </p>
                                                 </div>
@@ -269,28 +271,28 @@ export function BanPriorityBoard() {
                                             <TierBadge tier={hero.tier} size="xs" />
                                         </td>
 
-                                        <td className="py-2.5 px-1.5 sm:px-2 text-right">
+                                        <td className="py-2.5 px-1.5 sm:px-2 text-right whitespace-nowrap">
                                             <div className="inline-flex flex-col items-end gap-1">
-                                                <span className="font-mono font-bold text-rose-400 tabular-nums">
+                                                <span className="font-mono font-bold text-enemy tabular-nums">
                                                     {hero.stats.banRate.toFixed(1)}%
                                                 </span>
-                                                <span className="hidden sm:block h-1 w-14 overflow-hidden rounded-full bg-white/10">
+                                                <span className="hidden sm:block h-0.75 w-14 overflow-hidden rounded-full bg-white/8">
                                                     <span
-                                                        className="block h-full rounded-full bg-rose-400"
+                                                        className="block h-full bg-enemy"
                                                         style={{ width: `${banBarWidth}%` }}
                                                     />
                                                 </span>
                                             </div>
                                         </td>
 
-                                        <td className="hidden sm:table-cell py-2.5 px-2 text-right font-mono font-semibold tabular-nums text-emerald-400">
+                                        <td className="hidden sm:table-cell py-2.5 px-2 text-right font-mono font-semibold tabular-nums text-positive whitespace-nowrap">
                                             {hero.stats.winRate.toFixed(1)}%
                                         </td>
 
                                         <td className="hidden lg:table-cell py-2.5 px-3 max-w-xs">
-                                            <p className="line-clamp-2 text-[11px] text-[#9aa5b8] leading-snug">
+                                            <p className="line-clamp-2 text-[11px] text-ink-secondary leading-snug">
                                                 {hero.stats.mustBanReason ??
-                                                    `Dominasi kuat di ${hero.roles[0].toUpperCase()} pada Mythical Glory+.`}
+                                                    `Dominasi kuat di ${ROLE_META[hero.roles[0]].label} pada Mythical Glory+.`}
                                             </p>
                                         </td>
 
@@ -300,12 +302,12 @@ export function BanPriorityBoard() {
                                                 disabled={disabledBan}
                                                 onClick={() => toggleBannedHero(hero.slug)}
                                                 className={cn(
-                                                    "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] sm:px-2.5 sm:text-[11px] font-bold uppercase tracking-wide transition shrink-0",
+                                                    "inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-[10.5px] font-bold uppercase tracking-wide transition shrink-0",
                                                     isBanned
-                                                        ? "border-rose-400 bg-rose-400 text-[#080a0f]"
+                                                        ? "border-enemy bg-enemy text-[#090a0d]"
                                                         : disabledBan
-                                                            ? "border-white/5 bg-[#080a0f] text-[#555e70] cursor-not-allowed"
-                                                            : "border-white/12 bg-[#080a0f] text-[#d5dce8] hover:border-rose-400 hover:text-rose-400"
+                                                            ? "border-white/5 bg-surface-0 text-ink-muted/60 cursor-not-allowed"
+                                                            : "border-white/12 bg-surface-0 text-ink-primary hover:border-enemy hover:text-enemy"
                                                 )}
                                             >
                                                 {isBanned ? (

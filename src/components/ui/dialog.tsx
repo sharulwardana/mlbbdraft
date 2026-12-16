@@ -60,10 +60,11 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-3 right-3 inline-flex h-7 w-7 items-center justify-center rounded-md text-[#7c8698] transition hover:bg-white/10 hover:text-white focus:outline-none"
+            aria-label="Tutup dialog"
+            className="absolute top-2.5 right-2.5 inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-muted transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-role-gold/70"
           >
             <XIcon className="h-4 w-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">Tutup</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

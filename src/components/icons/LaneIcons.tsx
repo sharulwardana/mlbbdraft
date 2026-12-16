@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import officialSync from "@/data/official-sync.json";
 import { cn } from "@/lib/utils";
 import { LaneRole } from "@/types/mlbb";
@@ -9,51 +9,13 @@ const OFFICIAL_LANES = (officialSync.lanes ?? {}) as Partial<
     Record<LaneRole, string>
 >;
 
-export function LaneIcon({
+function LaneFallbackSvg({
     role,
-    className = "h-3.5 w-3.5",
+    className,
 }: {
     role: LaneRole;
-    className?: string;
+    className: string;
 }) {
-    const candidates = useMemo(() => {
-        const list = [
-            `/images/lanes/${role}-official.png`,
-            `/images/lanes/${role}.png`,
-            officialSync.syncedAt || officialSync.patchVersion ? `/images/lanes/${role}-official.png?v=${encodeURIComponent(String(officialSync.syncedAt || officialSync.patchVersion))}` : null,
-            OFFICIAL_LANES[role] ?? null,
-        ].filter((v): v is string => Boolean(v));
-        return [...new Set(list)];
-    }, [role]);
-
-    const [candidateIdx, setCandidateIdx] = useState(0);
-    const imgRef = useRef<HTMLImageElement>(null);
-    const activeSrc = candidates[candidateIdx];
-
-    useEffect(() => {
-        setCandidateIdx(0);
-    }, [role]);
-
-    useEffect(() => {
-        const img = imgRef.current;
-        if (img && img.complete && img.naturalWidth === 0 && candidateIdx < candidates.length) {
-            setCandidateIdx((prev) => prev + 1);
-        }
-    }, [activeSrc, candidateIdx, candidates.length]);
-
-    if (activeSrc && candidateIdx < candidates.length) {
-        return (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-                ref={imgRef}
-                src={activeSrc}
-                alt={role}
-                onError={() => setCandidateIdx((prev) => prev + 1)}
-                className={cn("object-contain shrink-0", className)}
-            />
-        );
-    }
-
     switch (role) {
         case "gold":
             return (
@@ -91,4 +53,50 @@ export function LaneIcon({
                 </svg>
             );
     }
+}
+
+function LaneIconImg({
+    role,
+    className,
+}: {
+    role: LaneRole;
+    className: string;
+}) {
+    const candidates = useMemo(() => {
+        const list = [
+            `/images/lanes/${role}-official.png`,
+            `/images/lanes/${role}.png`,
+            OFFICIAL_LANES[role] ?? null,
+        ].filter((v): v is string => Boolean(v));
+        return [...new Set(list)];
+    }, [role]);
+
+    const [candidateIdx, setCandidateIdx] = useState(0);
+    const activeSrc = candidates[candidateIdx];
+
+    if (activeSrc && candidateIdx < candidates.length) {
+        return (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+                src={activeSrc}
+                alt=""
+                aria-hidden="true"
+                onError={() => setCandidateIdx((prev) => prev + 1)}
+                className={cn("object-contain shrink-0", className)}
+            />
+        );
+    }
+
+    return <LaneFallbackSvg role={role} className={className} />;
+}
+
+export function LaneIcon({
+    role,
+    className = "h-3.5 w-3.5",
+}: {
+    role: LaneRole;
+    className?: string;
+}) {
+    // Keying by role cleanly resets candidateIdx when role prop changes without useEffect.
+    return <LaneIconImg key={role} role={role} className={className} />;
 }

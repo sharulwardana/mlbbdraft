@@ -12,37 +12,37 @@ export const TIER_STYLES: Record<
     { badge: string; spine: string; rowBg: string; border: string; label: string }
 > = {
     "S+": {
-        badge: "bg-linear-to-br from-role-gold to-[#c48d2d] text-[#080a0f] font-extrabold border border-[#f2c879]/70 shadow-[0_0_12px_-3px_rgba(224,175,84,0.45)]",
-        spine: "bg-linear-to-b from-role-gold via-[#d49d3b] to-[#b57f24] text-[#080a0f]",
-        rowBg: "bg-[#10131c]",
+        badge: "bg-role-gold text-[#090a0d] font-extrabold border border-[#e6be6c]",
+        spine: "bg-role-gold text-[#090a0d]",
+        rowBg: "bg-surface-1",
         border: "border-role-gold/40",
         label: "OP / Prioritas Ban",
     },
     S: {
-        badge: "bg-[#2c151c] text-[#f47c8a] font-bold border border-[#f47c8a]/40",
-        spine: "bg-linear-to-b from-[#d14d5c] to-[#a93342] text-white",
-        rowBg: "bg-[#10131c]",
+        badge: "bg-[#261418] text-[#ee7c88] font-bold border border-[#ee7c88]/35",
+        spine: "bg-[#b84453] text-white",
+        rowBg: "bg-surface-1",
         border: "border-white/10",
         label: "Meta Kuat",
     },
     A: {
-        badge: "bg-[#142234] text-[#73baf2] font-bold border border-[#73baf2]/35",
-        spine: "bg-linear-to-b from-[#3f82bf] to-[#2c6294] text-white",
-        rowBg: "bg-[#10131c]",
+        badge: "bg-[#132030] text-[#73b4ed] font-bold border border-[#73b4ed]/35",
+        spine: "bg-[#3875ad] text-white",
+        rowBg: "bg-surface-1",
         border: "border-white/10",
         label: "Solid Pick",
     },
     B: {
-        badge: "bg-[#132620] text-[#5ec7a2] font-semibold border border-[#5ec7a2]/30",
-        spine: "bg-linear-to-b from-[#2f8b6d] to-[#226952] text-white",
-        rowBg: "bg-[#10131c]",
+        badge: "bg-[#11221c] text-[#5cc49f] font-semibold border border-[#5cc49f]/30",
+        spine: "bg-[#2d7e63] text-white",
+        rowBg: "bg-surface-1",
         border: "border-white/10",
         label: "Situasional",
     },
     C: {
-        badge: "bg-[#171b26] text-[#8d97aa] font-semibold border border-white/10",
-        spine: "bg-linear-to-b from-[#2c3345] to-[#212736] text-[#c3ccdc]",
-        rowBg: "bg-[#10131c]",
+        badge: "bg-[#171a22] text-ink-secondary font-semibold border border-white/12",
+        spine: "bg-[#292f3d] text-[#d4dae4]",
+        rowBg: "bg-surface-1",
         border: "border-white/8",
         label: "Di Bawah Meta",
     },
@@ -58,10 +58,10 @@ export function TierBadge({
     className?: string;
 }) {
     const sizeClass = {
-        xs: "min-w-6 px-1.5 py-0.5 text-[11px] rounded",
-        sm: "min-w-7 px-1.5 py-0.5 text-xs rounded",
-        md: "min-w-8 px-2 py-0.5 text-sm rounded",
-        lg: "min-w-10 px-2.5 py-1 text-base rounded-md",
+        xs: "min-w-6 px-1.5 py-0.5 text-[11px] rounded-sm",
+        sm: "min-w-7 px-1.5 py-0.5 text-xs rounded-sm",
+        md: "min-w-8 px-2 py-1 text-sm rounded",
+        lg: "min-w-10 px-2.5 py-1 text-base rounded",
     }[size];
 
     return (
@@ -91,9 +91,9 @@ export function RolePill({
     return (
         <span
             className={cn(
-                "inline-flex items-center gap-1 rounded border font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 leading-none",
-                compact ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-1 text-[10px]",
-                "bg-white/4 border-white/10",
+                "inline-flex items-center gap-1 rounded-sm border font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 leading-none",
+                compact ? "px-1.5 py-0.5 text-[9.5px]" : "px-2 py-1 text-[10px]",
+                "bg-surface-2 border-white/10",
                 meta.colorClass,
                 className
             )}
@@ -126,18 +126,18 @@ export function HeroAvatar({
         .join("");
 
     const sizeClass = {
-        xs: "h-8 w-8 text-xs rounded-md",
-        sm: "h-9 w-9 text-xs rounded-md",
-        md: "h-11 w-11 text-sm rounded-lg",
-        lg: "h-14 w-14 text-lg rounded-lg",
-        xl: "h-20 w-20 sm:h-22 sm:w-22 text-2xl rounded-xl",
+        xs: "h-8 w-8 text-xs rounded",
+        sm: "h-9 w-9 text-xs rounded",
+        md: "h-11 w-11 text-sm rounded-md",
+        lg: "h-14 w-14 text-lg rounded-md",
+        xl: "h-20 w-20 sm:h-22 sm:w-22 text-2xl rounded-lg",
     }[size];
 
     return (
         <div className={cn("relative shrink-0", className)}>
             <div
                 className={cn(
-                    "relative flex items-center justify-center overflow-hidden border border-white/14 bg-[#141824] font-display font-extrabold tracking-wider text-[#d8dee9] select-none shadow-sm",
+                    "relative flex items-center justify-center overflow-hidden border border-white/12 bg-surface-2 font-display font-extrabold tracking-wider text-ink-primary select-none",
                     sizeClass
                 )}
             >
@@ -148,25 +148,15 @@ export function HeroAvatar({
                         alt={hero.name}
                         loading="lazy"
                         onError={() => setImgFailed(true)}
-                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover object-top"
                     />
                 ) : (
-                    <>
-                        <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 opacity-20"
-                            style={{
-                                backgroundImage:
-                                    "repeating-linear-gradient(135deg, #2a3244 0px, #2a3244 1px, transparent 1px, transparent 6px)",
-                            }}
-                        />
-                        <span className="relative">{initials}</span>
-                    </>
+                    <span className="relative text-ink-secondary">{initials}</span>
                 )}
 
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 opacity-90"
                     style={{ backgroundColor: hero.accentColor }}
                 />
             </div>
@@ -175,7 +165,7 @@ export function HeroAvatar({
                 <TierBadge
                     tier={hero.tier}
                     size="xs"
-                    className="absolute -right-1.5 -top-1.5 ring-2 ring-[#080a0f]"
+                    className="absolute -right-1.5 -top-1.5 ring-2 ring-surface-0"
                 />
             )}
         </div>

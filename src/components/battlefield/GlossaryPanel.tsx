@@ -90,8 +90,8 @@ export function GlossaryPanel({ initialQuery = "" }: { initialQuery?: string }) 
                                     }}
                                     className={
                                         active
-                                            ? "rounded-md bg-role-gold px-3 py-1.5 text-xs font-bold text-[#080a0f] whitespace-nowrap transition shrink-0"
-                                            : "rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#8a94a6] hover:bg-white/5 hover:text-white whitespace-nowrap transition shrink-0"
+                                            ? "rounded-md bg-role-gold px-3 py-1.5 text-xs font-bold text-[#090a0d] whitespace-nowrap transition shrink-0"
+                                            : "rounded-md px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:bg-white/5 hover:text-white whitespace-nowrap transition shrink-0"
                                     }
                                 >
                                     {tab.label} ({counts[tab.id]})
@@ -102,12 +102,17 @@ export function GlossaryPanel({ initialQuery = "" }: { initialQuery?: string }) 
 
                     <div className="relative w-full lg:w-72 shrink-0">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6b7485]" />
+                        <label htmlFor="glossary-search" className="sr-only">
+                            Cari istilah kamus MLBB
+                        </label>
                         <input
-                            type="text"
+                            id="glossary-search"
+                            name="glossarySearch"
+                            type="search"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Cari istilah (Suppress, Resilience, Lifesteal)..."
-                            className="w-full rounded-md border border-white/10 bg-[#080a0f] py-1.5 pl-8 pr-7 text-xs text-white placeholder:text-[#636c7d] focus:border-role-gold focus:outline-none"
+                            className="h-9 w-full rounded-md border border-white/10 bg-surface-0 pl-8 pr-7 text-xs text-white placeholder:text-ink-muted focus:border-role-gold focus:outline-none"
                         />
                         {query && (
                             <button
@@ -129,8 +134,8 @@ export function GlossaryPanel({ initialQuery = "" }: { initialQuery?: string }) 
                             onClick={() => setCcTier("all")}
                             className={
                                 ccTier === "all"
-                                    ? "rounded px-2 py-1 font-mono text-[10px] font-bold uppercase bg-white/15 text-white"
-                                    : "rounded px-2 py-1 font-mono text-[10px] uppercase text-[#8d97aa] hover:text-white"
+                                    ? "rounded-sm px-2 py-1 font-mono text-[10px] font-bold uppercase bg-surface-3 text-white"
+                                    : "rounded-sm px-2 py-1 font-mono text-[10px] uppercase text-ink-muted hover:text-white"
                             }
                         >
                             Semua Tingkat
@@ -142,8 +147,8 @@ export function GlossaryPanel({ initialQuery = "" }: { initialQuery?: string }) 
                                 onClick={() => setCcTier(tier)}
                                 className={
                                     ccTier === tier
-                                        ? "rounded border px-2 py-1 font-mono text-[10px] font-bold uppercase " + CC_TIER_STYLE[tier]
-                                        : "rounded border border-white/8 bg-[#080a0f] px-2 py-1 font-mono text-[10px] uppercase text-[#8d97aa] hover:text-white"
+                                        ? "rounded-sm border px-2 py-1 font-mono text-[10px] font-bold uppercase " + CC_TIER_STYLE[tier]
+                                        : "rounded-sm border border-white/8 bg-surface-0 px-2 py-1 font-mono text-[10px] uppercase text-ink-muted hover:text-white"
                                 }
                             >
                                 {CC_TIER_LABELS[tier]}

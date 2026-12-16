@@ -462,7 +462,7 @@ export function recommendDraftPicks(
             }
         }
 
-        // 7. Battle Spell Dinamis (sinkron dengan Buff Sprint 75 detik di 2.2.23)
+        // 7. Battle Spell Dinamis (sinkron dengan Buff Sprint 75 detik sejak 2.2.23)
         let recommendedSpell = candidate.emblem.battleSpells[0] ?? "Flicker";
         let spellReason = BATTLE_SPELLS[recommendedSpell]?.usage ?? "Pilihan spell paling konsisten sesuai kit dasar hero.";
 
@@ -481,7 +481,7 @@ export function recommendDraftPicks(
             (threat.highMobilityCount >= 2 || threat.diveCount >= 2)
         ) {
             recommendedSpell = "Sprint";
-            spellReason = "Buff 2.2.23 (CD 75 dtk): kebal slow & kiting aman dari kejaran musuh.";
+            spellReason = "CD 75 dtk (buff sejak 2.2.23): kebal slow & kiting aman dari kejaran musuh.";
         } else if (
             threat.physicalCount >= 3 &&
             candidate.emblem.battleSpells.includes("Vengeance")
@@ -676,6 +676,21 @@ function getAllSkillText(hero: Hero): string {
         .toLowerCase();
 }
 
+/**
+ * Checks whether a hero actually INFLICTS unpurifiable Suppress / Frozen Moment.
+ * Excludes self-vulnerability notes ("hanya bisa dihentikan oleh Suppress"),
+ * exception clauses ("kecuali Suppress"), and Jawhead's "Mecha Suppression" passive.
+ */
+export function hasUnpurifiableCc(hero: Hero): boolean {
+    const cleaned = getAllSkillText(hero)
+        .replace(/mecha\s+suppression/gi, "")
+        .replace(
+            /(?:hanya\s+(?:bisa|dapat|akan)|tidak\s+termasuk|kecuali|selain|except|excluding|kebal[^.,;)]*)[^.,;)]*suppress(?:ed|ion)?/gi,
+            ""
+        );
+    return /\bsuppress(?:ed)?\b|momen\s+beku|frozen\s+moment/.test(cleaned);
+}
+
 export function generateCounterBuildForDraft(
     myHero: Hero,
     enemyHeroes: Hero[],
@@ -803,15 +818,11 @@ export function generateCounterBuildForDraft(
             healShieldCount++;
         }
 
-        const cleanSuppressText = text.replace(
-            /(?:tidak termasuk|kecuali|selain|except|excluding|kebal[^.,;)]*)[^.,;)]*suppress/gi,
-            ""
-        );
         const cleanCcText = text.replace(
             /(?:kebal|menghapus|imun|anti)[^.,;)]*(?:cc|crowd control|stun|slow|airborne|freeze|silence)/gi,
             ""
         );
-        if (/suppress|momen beku|frozen moment/.test(cleanSuppressText)) {
+        if (hasUnpurifiableCc(enemy)) {
             suppressCount++;
         } else if (
             tags.has("heavy-cc") ||
@@ -1084,7 +1095,7 @@ export function generateCounterBuildForDraft(
     ) {
         battleSpell = {
             spell: "Sprint",
-            reason: "Buff Patch 2.2.23 (CD 75 dtk): Kebal slow & sangat efektif untuk kiting hero pengejar.",
+            reason: "CD 75 dtk (buff sejak 2.2.23): Kebal slow & efektif untuk kiting hero pengejar.",
         };
     } else if (
         isFrontliner &&
@@ -1119,15 +1130,15 @@ export function generateCounterBuildForDraft(
         enemyThreats.push(`Suppress / Momen Beku (${suppressCount} hero — tidak bisa di-Purify)`);
         emblemTweaks.push(
             role === "roam" || isFrontliner
-                ? "Peringatan CC Tak Terhapuskan (Franco/Kaja/Barats/Marcel): Purify TIDAK mempan — andalkan positioning & Pull Yourself Together untuk CD Flicker/Winter Crown lebih cepat."
-                : "Peringatan CC Tak Terhapuskan (Franco/Kaja/Barats/Marcel): Purify TIDAK mempan — jaga jarak inisiasi dan siapkan timing Winter Crown / Wind of Nature."
+                ? "Peringatan Suppress / Momen Beku: Purify TIDAK mempan — andalkan positioning & Pull Yourself Together untuk CD Flicker/Winter Crown lebih cepat."
+                : "Peringatan Suppress / Momen Beku: Purify TIDAK mempan — jaga jarak inisiasi dan siapkan timing Winter Crown / Wind of Nature."
         );
     }
     if (role === "exp" && myHero.emblem.talents.includes("Concussive Blast")) {
         emblemTweaks.push(
             dynTalents[2] === "Brave Smite"
-                ? "Penyesuaian Patch 2.2.23: Concussive Blast (nerf -50% minion) otomatis diganti ke Brave Smite untuk sustain EXP Lane."
-                : "Catatan Patch 2.2.23: Concussive Blast di-nerf -50% damage ke minion; pertimbangkan Brave Smite untuk sustain duel EXP Lane."
+                ? "Concussive Blast (nerf -50% minion sejak 2.2.23) otomatis diganti ke Brave Smite untuk sustain EXP Lane."
+                : "Concussive Blast di-nerf -50% damage ke minion; pertimbangkan Brave Smite untuk sustain duel EXP Lane."
         );
     }
     if (
@@ -1176,7 +1187,7 @@ export function generateCounterBuildForDraft(
         if (magicBurstCount >= 2) {
             addReserve("valkyries-shield", "Anti-Magic", "Cadangan Magic Defense terbaik untuk meredam kombo burst Mage lawan.");
         } else if (atkSpeedCount >= 2) {
-            addReserve("chastise-pauldron", "Anti-ASPD", "Cadangan Patch 2.2.23: batasi Attack Speed DPS musuh maksimal 80% saat teamfight.");
+            addReserve("chastise-pauldron", "Anti-ASPD", "Batasi Attack Speed DPS musuh maksimal 80% saat teamfight.");
         } else if (critCount >= 2) {
             addReserve("blade-armor", "Anti-Crit", "Cadangan Armor tinggi + pengurang Critical Damage melawan Marksman Crit.");
         } else {

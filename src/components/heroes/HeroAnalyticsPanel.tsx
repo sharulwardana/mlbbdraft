@@ -41,29 +41,32 @@ export function HeroAnalyticsPanel({ hero }: { hero: Hero }) {
             {/* Recharts Power Spike Curve */}
             {durationData.length > 0 && (
                 <div className="surface-panel overflow-hidden rounded-lg md:col-span-7">
-                    <div className="surface-header flex items-center justify-between gap-2 px-4 py-2.5">
+                    <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                         <div className="flex items-center gap-2 min-w-0">
                             <TrendingUp className="h-4 w-4 text-role-gold shrink-0" />
-                            <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white truncate">
-                                Power Spike per Menit (Glory+)
+                            <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white">
+                                Power Spike / Menit
                             </h2>
+                            <span className="hidden xs:inline font-mono text-[10px] text-ink-muted">
+                                GLORY+
+                            </span>
                         </div>
-                        <span className="rounded bg-role-gold/15 px-2 py-0.5 font-mono text-[10px] font-bold text-role-gold shrink-0">
+                        <span className="rounded-sm bg-role-gold/12 border border-role-gold/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-role-gold shrink-0">
                             {spikeProfile}
                         </span>
                     </div>
 
-                    <div className="p-3.5 xs:p-4">
-                        <div className="h-44 w-full min-w-0">
+                    <div className="p-3.5 sm:p-4">
+                        <div className="h-48 w-full min-w-0">
                             <ResponsiveContainer width="100%" height="100%">
                                 <AreaChart
                                     data={durationData}
-                                    margin={{ top: 8, right: 8, left: -22, bottom: 0 }}
+                                    margin={{ top: 10, right: 12, left: -18, bottom: 2 }}
                                 >
                                     <defs>
                                         <linearGradient id="wrCurveFill" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="5%" stopColor="#e0af54" stopOpacity={0.35} />
-                                            <stop offset="95%" stopColor="#e0af54" stopOpacity={0.02} />
+                                            <stop offset="5%" stopColor="#d9ab57" stopOpacity={0.28} />
+                                            <stop offset="95%" stopColor="#d9ab57" stopOpacity={0.01} />
                                         </linearGradient>
                                     </defs>
                                     <CartesianGrid
@@ -73,39 +76,41 @@ export function HeroAnalyticsPanel({ hero }: { hero: Hero }) {
                                     />
                                     <XAxis
                                         dataKey="phase"
-                                        tick={{ fill: "#7f899c", fontSize: 10 }}
+                                        tick={{ fill: "#848f9f", fontSize: 10 }}
                                         axisLine={false}
                                         tickLine={false}
+                                        minTickGap={18}
+                                        interval="preserveStartEnd"
                                     />
                                     <YAxis
                                         domain={["dataMin - 3", "dataMax + 3"]}
-                                        tick={{ fill: "#7f899c", fontSize: 10 }}
+                                        tick={{ fill: "#848f9f", fontSize: 10 }}
                                         axisLine={false}
                                         tickLine={false}
                                         tickFormatter={(v) => `${Math.round(v)}%`}
                                     />
                                     <ReferenceLine
                                         y={50}
-                                        stroke="rgba(255,255,255,0.18)"
+                                        stroke="rgba(255,255,255,0.2)"
                                         strokeDasharray="4 4"
                                     />
                                     <Tooltip
                                         contentStyle={{
-                                            backgroundColor: "#0c0f17",
+                                            backgroundColor: "#12151c",
                                             border: "1px solid rgba(255,255,255,0.12)",
-                                            borderRadius: "8px",
+                                            borderRadius: "6px",
                                             fontSize: "12px",
-                                            color: "#eaeef6",
+                                            color: "#eef0f4",
                                         }}
                                         formatter={(value) => [`${Number(value).toFixed(1)}%`, "Win Rate"]}
                                     />
                                     <Area
                                         type="monotone"
                                         dataKey="winRate"
-                                        stroke="#e0af54"
+                                        stroke="#d9ab57"
                                         strokeWidth={2}
                                         fill="url(#wrCurveFill)"
-                                        activeDot={{ r: 4, fill: "#e0af54", stroke: "#080a0f" }}
+                                        activeDot={{ r: 4, fill: "#d9ab57", stroke: "#090a0d" }}
                                     />
                                 </AreaChart>
                             </ResponsiveContainer>
@@ -114,25 +119,27 @@ export function HeroAnalyticsPanel({ hero }: { hero: Hero }) {
                 </div>
             )}
 
-            {/* Best Teammate Synergies */}
+            {/* Best Teammate Synergies (faithful to API Glory+ data) */}
             {synergies.length > 0 && (
                 <div className="surface-panel overflow-hidden rounded-lg md:col-span-5">
                     <div className="surface-header flex items-center justify-between gap-2 px-4 py-2.5">
                         <div className="flex items-center gap-2 min-w-0">
                             <Users className="h-4 w-4 text-role-roam shrink-0" />
                             <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white truncate">
-                                Rekan Kombo Terbaik
+                                Rekan Sinergi Tertinggi
                             </h2>
                         </div>
-                        <span className="font-mono text-[10px] text-[#7f899c]">GLORY+</span>
+                        <span className="font-mono text-[10px] text-ink-muted shrink-0">
+                            API GLORY+
+                        </span>
                     </div>
 
-                    <div className="divide-y divide-white/6">
+                    <div className="divide-y divide-white/[0.06]">
                         {synergies.map(({ ally, winRate, delta }) => (
                             <Link
                                 key={ally.slug}
                                 href={`/heroes/${ally.slug}`}
-                                className="group flex items-center justify-between gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-white/4"
+                                className="group flex items-center justify-between gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-white/[0.03]"
                             >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <HeroAvatar hero={ally} size="sm" />
@@ -145,14 +152,14 @@ export function HeroAnalyticsPanel({ hero }: { hero: Hero }) {
                                         </div>
                                         <div className="mt-0.5 flex items-center gap-1.5">
                                             <RolePill role={ally.roles[0]} compact />
-                                            <span className="font-mono text-[10px] text-[#7f899c]">
+                                            <span className="font-mono text-[10px] text-ink-muted tabular-nums">
                                                 WR {winRate.toFixed(1)}%
                                             </span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <span className="rounded border border-emerald-400/30 bg-emerald-500/12 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-300 tabular-nums shrink-0">
+                                <span className="rounded-sm border border-positive/35 bg-positive/10 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-300 tabular-nums shrink-0">
                                     +{delta.toFixed(1)}%
                                 </span>
                             </Link>
