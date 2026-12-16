@@ -222,17 +222,43 @@ export interface DraftRecommendation {
     }[];
 }
 
+export type MapMode = "laning" | "creep" | "honor";
+
 export interface MapNode {
     id: string;
     name: string;
-    category: "objective" | "buff" | "lane" | "mechanic";
+    shortLabel?: string;
+    alias?: string;
+    category: "objective" | "buff" | "lane" | "mechanic" | "river" | "camp";
+    modes?: MapMode[];
+    recommendedClasses?: string;
     x: number; // persentase 0 - 100 relatif terhadap viewport peta Sanctum Island
     y: number; // persentase 0 - 100
+    mirror?: { x: number; y: number; label: string };
     spawnTime: string;
     respawnTime: string;
     patchTag?: string;
     effect: string;
     proTip: string;
+}
+
+export interface AnnualMapEffect {
+    id: "golden-turret" | "healing-turtle" | "flying-cloud" | "revealing-wisp";
+    title: string;
+    shortTag: string;
+    patchTag: string;
+    summary: string;
+    keyFacts: string[];
+    tip: string;
+    accent: "gold" | "emerald" | "sky" | "teal";
+}
+
+export interface MythicalHonorAdjustment {
+    id: string;
+    title: string;
+    status: "Aktif di Honor+" | "Dipindah ke Semua Rank" | "Ekonomi Honor+" | "Aturan Umum S43";
+    detail: string;
+    heroSlug?: string;
 }
 
 export interface PatchAdjustment {

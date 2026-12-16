@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
 import { ITEMS } from "@/data/items";
 import { SYNC_INFO } from "@/data/heroes";
 import { InteractiveMap } from "@/components/battlefield/InteractiveMap";
@@ -80,9 +81,11 @@ export function BattlefieldTabsShell() {
                             >
                                 <span>{tab.label}</span>
                                 {active && (
-                                    <span
+                                    <motion.span
+                                        layoutId="battlefield-active-tab"
+                                        transition={{ type: "spring", stiffness: 460, damping: 36 }}
                                         aria-hidden="true"
-                                        className={cn("absolute inset-x-0 bottom-0 h-[2px]", tab.barClass)}
+                                        className={cn("absolute inset-x-0 bottom-0 h-0.5", tab.barClass)}
                                     />
                                 )}
                             </button>
@@ -91,11 +94,18 @@ export function BattlefieldTabsShell() {
                 </div>
             </header>
 
-            {activeTab === "map" && <InteractiveMap />}
-            {activeTab === "patch" && <PatchNotesList />}
-            {activeTab === "items" && <ItemEncyclopedia key={initialQuery} initialQuery={initialQuery} />}
-            {activeTab === "emblems" && <EmblemReference />}
-            {activeTab === "glossary" && <GlossaryPanel key={initialQuery} initialQuery={initialQuery} />}
+            <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}
+            >
+                {activeTab === "map" && <InteractiveMap />}
+                {activeTab === "patch" && <PatchNotesList />}
+                {activeTab === "items" && <ItemEncyclopedia key={initialQuery} initialQuery={initialQuery} />}
+                {activeTab === "emblems" && <EmblemReference />}
+                {activeTab === "glossary" && <GlossaryPanel key={initialQuery} initialQuery={initialQuery} />}
+            </motion.div>
         </div>
     );
 }
