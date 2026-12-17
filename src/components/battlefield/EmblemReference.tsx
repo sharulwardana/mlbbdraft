@@ -29,7 +29,7 @@ export function EmblemReference() {
                         >
                             <div className="flex items-center gap-3">
                                 {emblem.image && (
-                                    <span className="flex h-11 w-11 items-center justify-center rounded-md border border-role-jungle/35 bg-surface-0 p-1 shrink-0">
+                                    <span className="flex h-11 w-11 items-center justify-center rounded-md border border-white/10 bg-surface-0 p-1 shrink-0">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
                                             src={emblem.image}
@@ -141,7 +141,7 @@ export function EmblemReference() {
                             key={spell.id}
                             className={cn(
                                 "surface-panel flex items-start gap-3 rounded-lg p-3.5",
-                                spell.patchNote && "border-emerald-400/40"
+                                spell.patchNote && "border-white/10"
                             )}
                         >
                             {spell.image && (
@@ -161,7 +161,7 @@ export function EmblemReference() {
                                             {spell.name}
                                         </h3>
                                         {spell.patchNote && (
-                                            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
+                                            <span className="rounded bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
                                                 {spell.patchNote}
                                             </span>
                                         )}

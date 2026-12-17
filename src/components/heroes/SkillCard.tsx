@@ -15,18 +15,18 @@ const SLOT_STYLE: Record<
     },
     "Skill 1": {
         short: "S1",
-        badge: "bg-role-mid/12 text-role-mid border-role-mid/35",
-        border: "border-role-mid/40",
+        badge: "bg-white/[0.04] text-role-mid border-white/10",
+        border: "border-white/10",
     },
     "Skill 2": {
         short: "S2",
-        badge: "bg-role-jungle/12 text-role-jungle border-role-jungle/35",
-        border: "border-role-jungle/40",
+        badge: "bg-white/[0.04] text-role-jungle border-white/10",
+        border: "border-white/10",
     },
     "Skill 3": {
         short: "S3",
-        badge: "bg-cyan-500/12 text-cyan-300 border-cyan-400/35",
-        border: "border-cyan-400/40",
+        badge: "bg-white/[0.04] text-cyan-300 border-white/10",
+        border: "border-white/10",
     },
     Ultimate: {
         short: "ULT",

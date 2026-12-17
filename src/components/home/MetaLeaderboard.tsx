@@ -623,7 +623,7 @@ export function MetaLeaderboard() {
                     <div className="grid grid-cols-2 gap-2.5">
                         <Link
                             href="/battlefield"
-                            className="surface-panel group rounded-lg p-3 transition-colors hover:border-role-mid/50"
+                            className="surface-panel group rounded-lg p-3 transition-colors hover:border-white/10"
                         >
                             <Compass className="h-4 w-4 text-role-mid" />
                             <p className="mt-2 font-display text-sm font-bold uppercase tracking-wide text-white group-hover:text-role-mid transition-colors">

@@ -3,271 +3,141 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-    ArrowUpRight,
-    Clock,
-    Cloud,
-    Compass,
-    Eye,
-    Shield,
-    Sparkles,
-    X,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, HelpCircle, X } from "lucide-react";
 import {
     ANNUAL_MAP_CHANGES,
-    ANNUAL_OVERLAY_POINTS,
+    BATTLEFIELD_ADJUSTMENTS,
+    MAP_NODE_DETAILS,
     MAP_NODES,
     MATCH_TIMELINE,
     MYTHICAL_HONOR_ADJUSTMENTS,
 } from "@/data/map-nodes";
 import { LaneIcon } from "@/components/icons/LaneIcons";
 import { cn } from "@/lib/utils";
-import { AnnualMapEffect, MapMode, MapNode } from "@/types/mlbb";
+import { AnnualMapEffect, LaneRole, MapMode, MapNode } from "@/types/mlbb";
 
 type CreepFilterKey = "all" | "objective" | "buff" | "river" | "camp";
+type BottomTrayKey = "event" | "annual";
+type DossierTabKey = "detail" | "extra";
 
-const MODE_TABS: { id: MapMode; label: string; shortLabel: string; count: number }[] = [
-    {
-        id: "laning",
-        label: "Laning",
-        shortLabel: "Laning",
-        count: MAP_NODES.filter((n) => n.modes?.includes("laning")).length,
-    },
-    {
-        id: "creep",
-        label: "Creep & Jungle",
-        shortLabel: "Creep",
-        count: MAP_NODES.filter((n) => n.modes?.includes("creep")).length,
-    },
+const MODE_TABS: { id: MapMode; label: string; shortLabel: string }[] = [
+    { id: "laning", label: "Laning", shortLabel: "Laning" },
+    { id: "creep", label: "Creep", shortLabel: "Creep" },
     {
         id: "honor",
-        label: "Mythical Honor",
-        shortLabel: "Honor+",
-        count: MAP_NODES.filter((n) => n.modes?.includes("honor")).length,
+        label: "Medan Tempur Mythical Honor",
+        shortLabel: "Mythical Honor",
     },
 ];
 
-const CREEP_FILTERS: { id: CreepFilterKey; label: string; dotClass: string }[] = [
-    { id: "all", label: "Semua (9)", dotClass: "bg-role-gold" },
-    { id: "objective", label: "Lord & Turtle", dotClass: "bg-role-gold" },
-    { id: "buff", label: "Buff Utama", dotClass: "bg-role-jungle" },
-    { id: "river", label: "Sungai & Crab", dotClass: "bg-role-roam" },
-    { id: "camp", label: "Camp Kecil", dotClass: "bg-orange-400" },
+const CREEP_FILTERS: { id: CreepFilterKey; label: string }[] = [
+    { id: "all", label: "Semua" },
+    { id: "objective", label: "Lord & Turtle" },
+    { id: "buff", label: "Buff Utama" },
+    { id: "river", label: "Sungai & Crab" },
+    { id: "camp", label: "Creep Hutan" },
 ];
 
-const ANNUAL_ACCENTS: Record<
-    AnnualMapEffect["accent"],
-    {
-        activeCard: string;
-        iconBox: string;
-        badge: string;
-        dot: string;
-        rail: string;
-    }
-> = {
-    gold: {
-        activeCard: "border-role-gold/65 bg-role-gold/10",
-        iconBox: "border-role-gold/45 bg-role-gold/14 text-role-gold",
-        badge: "border-role-gold/40 bg-role-gold/12 text-role-gold",
-        dot: "bg-role-gold",
-        rail: "border-l-role-gold",
-    },
-    emerald: {
-        activeCard: "border-positive/65 bg-positive/10",
-        iconBox: "border-positive/45 bg-positive/14 text-positive",
-        badge: "border-positive/40 bg-positive/12 text-positive",
-        dot: "bg-positive",
-        rail: "border-l-positive",
-    },
-    sky: {
-        activeCard: "border-role-mid/65 bg-role-mid/10",
-        iconBox: "border-role-mid/45 bg-role-mid/14 text-role-mid",
-        badge: "border-role-mid/40 bg-role-mid/12 text-role-mid",
-        dot: "bg-role-mid",
-        rail: "border-l-role-mid",
-    },
-    teal: {
-        activeCard: "border-role-roam/65 bg-role-roam/10",
-        iconBox: "border-role-roam/45 bg-role-roam/14 text-role-roam",
-        badge: "border-role-roam/40 bg-role-roam/12 text-role-roam",
-        dot: "bg-role-roam",
-        rail: "border-l-role-roam",
-    },
+const LANE_ROLE_BY_NODE: Record<string, LaneRole> = {
+    "gold-lane": "gold",
+    "exp-lane": "exp",
+    "mid-lane": "mid",
+    "jungle-role": "jungle",
+    "roam-role": "roam",
 };
 
-const HONOR_STATUS_STYLE: Record<string, string> = {
-    "Aktif di Honor+": "border-role-gold/45 bg-role-gold/12 text-role-gold",
-    "Dipindah ke Semua Rank": "border-positive/40 bg-positive/12 text-positive",
-    "Ekonomi Honor+": "border-role-mid/40 bg-role-mid/12 text-role-mid",
-    "Aturan Umum S43": "border-white/15 bg-white/6 text-ink-secondary",
+const OFFICIAL_PIN_BY_ID: Record<string, string> = {
+    "lord-pit": "/images/map/pins/lord-pit.png",
+    "turtle-pit": "/images/map/pins/turtle-pit.png",
+    "purple-buff": "/images/map/pins/purple-buff.png",
+    "orange-buff": "/images/map/pins/orange-buff.png",
+    lithowanderer: "/images/map/pins/lithowanderer.png",
+    "gold-crab": "/images/map/pins/gold-crab.png",
+    "horned-lizard": "/images/map/pins/horned-lizard.png",
+    "fire-beetle": "/images/map/pins/fire-beetle.png",
+    "lava-golem": "/images/map/pins/lava-golem.png",
+    "honor-outer-top": "/images/map/pins/honor-turret.png",
+    "honor-inner-mid": "/images/map/pins/honor-turret.png",
+    "honor-base-turret": "/images/map/pins/honor-turret.png",
+    "honor-base-crystal": "/images/map/pins/honor-turret.png",
+    "honor-outer-bot": "/images/map/pins/honor-turret.png",
+    "honor-fountain": "/images/map/pins/honor-fountain.png",
+    "vision-wisp": "/images/map/pins/vision-wisp.png",
 };
 
-interface PinVisual {
-    groupLabel: string;
-    pinClass: string;
-    badgeClass: string;
-    dotClass: string;
-}
+const DETAIL_ICON_BY_ID: Record<string, string> = {
+    "honor-outer-top": "/images/map/pins/turret-shield.png",
+    "honor-inner-mid": "/images/map/pins/turret.png",
+    "honor-base-turret": "/images/map/pins/turret.png",
+    "honor-base-crystal": "/images/map/pins/base-crystal.png",
+    "honor-outer-bot": "/images/map/pins/turret-shield.png",
+    "honor-fountain": "/images/map/pins/honor-fountain.png",
+};
 
-function getPinVisual(node: MapNode): PinVisual {
-    if (node.id === "gold-lane") {
-        return {
-            groupLabel: "Gold Lane",
-            pinClass: "bg-[#241b0b] text-role-gold border-role-gold",
-            badgeClass: "border-role-gold/45 bg-role-gold/12 text-role-gold",
-            dotClass: "bg-role-gold",
-        };
-    }
-    if (node.id === "exp-lane") {
-        return {
-            groupLabel: "EXP Lane",
-            pinClass: "bg-[#29170e] text-role-exp border-role-exp",
-            badgeClass: "border-role-exp/45 bg-role-exp/12 text-role-exp",
-            dotClass: "bg-role-exp",
-        };
-    }
-    if (node.id === "mid-lane") {
-        return {
-            groupLabel: "Mid Lane",
-            pinClass: "bg-[#0e1b29] text-role-mid border-role-mid",
-            badgeClass: "border-role-mid/45 bg-role-mid/12 text-role-mid",
-            dotClass: "bg-role-mid",
-        };
-    }
-    if (node.id === "jungle-role" || node.id === "purple-buff") {
-        return {
-            groupLabel: node.id === "jungle-role" ? "Jungle Role" : "Purple Buff",
-            pinClass: "bg-[#191229] text-[#c4a2ff] border-role-jungle",
-            badgeClass: "border-role-jungle/45 bg-role-jungle/12 text-role-jungle",
-            dotClass: "bg-role-jungle",
-        };
-    }
-    if (node.id === "roam-role") {
-        return {
-            groupLabel: "Roam Role",
-            pinClass: "bg-[#0d2220] text-role-roam border-role-roam",
-            badgeClass: "border-role-roam/45 bg-role-roam/12 text-role-roam",
-            dotClass: "bg-role-roam",
-        };
-    }
-    if (node.id === "orange-buff") {
-        return {
-            groupLabel: "Orange Buff",
-            pinClass: "bg-[#29150e] text-orange-300 border-orange-400",
-            badgeClass: "border-orange-400/45 bg-orange-500/12 text-orange-300",
-            dotClass: "bg-orange-400",
-        };
-    }
-    if (node.category === "objective") {
-        return {
-            groupLabel: "Objektif Utama",
-            pinClass: "bg-[#241b0b] text-role-gold border-role-gold",
-            badgeClass: "border-role-gold/45 bg-role-gold/12 text-role-gold",
-            dotClass: "bg-role-gold",
-        };
-    }
-    if (node.category === "river") {
-        return {
-            groupLabel: "Sungai & Crab",
-            pinClass: "bg-[#0d2220] text-role-roam border-role-roam",
-            badgeClass: "border-role-roam/45 bg-role-roam/12 text-role-roam",
-            dotClass: "bg-role-roam",
-        };
-    }
-    if (node.category === "camp") {
-        return {
-            groupLabel: "Camp Kecil",
-            pinClass: "bg-[#21150e] text-orange-300 border-orange-400/90",
-            badgeClass: "border-orange-400/40 bg-orange-500/12 text-orange-300",
-            dotClass: "bg-orange-400",
-        };
-    }
-    return {
-        groupLabel: "Mekanik Map",
-        pinClass: "bg-[#1a1812] text-role-gold border-role-gold",
-        badgeClass: "border-role-gold/45 bg-role-gold/12 text-role-gold",
-        dotClass: "bg-role-gold",
-    };
-}
+const HONOR_HALO_IDS = new Set([
+    "honor-outer-top",
+    "honor-inner-mid",
+    "honor-base-turret",
+    "honor-outer-bot",
+]);
 
-function renderAnnualIcon(id: AnnualMapEffect["id"], className: string) {
-    if (id === "golden-turret") return <Shield className={className} aria-hidden="true" />;
-    if (id === "healing-turtle") return <Sparkles className={className} aria-hidden="true" />;
-    if (id === "flying-cloud") return <Cloud className={className} aria-hidden="true" />;
-    return <Eye className={className} aria-hidden="true" />;
-}
+const DETAIL_BANNER_BY_ID: Record<string, string> = {
+    "gold-lane": "/images/map/details/gold-lane.jpg",
+    "exp-lane": "/images/map/details/exp-lane.jpg",
+    "mid-lane": "/images/map/details/mid-lane.jpg",
+    "jungle-role": "/images/map/details/jungle-role.jpg",
+    "roam-role": "/images/map/details/roam-role.jpg",
+    "lord-pit": "/images/map/details/lord-pit.jpg",
+    "turtle-pit": "/images/map/details/turtle-pit.jpg",
+    "purple-buff": "/images/map/details/purple-buff.jpg",
+    "orange-buff": "/images/map/details/orange-buff.jpg",
+    lithowanderer: "/images/map/details/lithowanderer.jpg",
+    "gold-crab": "/images/map/details/gold-crab.jpg",
+    "horned-lizard": "/images/map/details/horned-lizard.jpg",
+    "fire-beetle": "/images/map/details/fire-beetle.jpg",
+    "lava-golem": "/images/map/details/lava-golem.jpg",
+    "honor-outer-top": "/images/map/details/outer-turret.jpg",
+    "honor-inner-mid": "/images/map/details/inner-turret.jpg",
+    "honor-base-turret": "/images/map/details/base-turret.jpg",
+    "honor-base-crystal": "/images/map/details/base-crystal.jpg",
+    "honor-outer-bot": "/images/map/details/outer-turret.jpg",
+    "honor-fountain": "/images/map/details/fountain.jpg",
+};
 
-function renderNodeGlyph(node: MapNode) {
-    if (node.id === "gold-lane") return <LaneIcon role="gold" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-role-gold" />;
-    if (node.id === "exp-lane") return <LaneIcon role="exp" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-role-exp" />;
-    if (node.id === "mid-lane") return <LaneIcon role="mid" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-role-mid" />;
-    if (node.id === "jungle-role") return <LaneIcon role="jungle" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-role-jungle" />;
-    if (node.id === "roam-role") return <LaneIcon role="roam" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 text-role-roam" />;
+const ANNUAL_MAP_IMG_BY_ID: Record<AnnualMapEffect["id"], string> = {
+    "golden-turret": "/images/map/annual/golden-turret.jpg",
+    "healing-turtle": "/images/map/annual/healing-turtle.jpg",
+    "flying-cloud": "/images/map/annual/flying-cloud.jpg",
+    "revealing-wisp": "/images/map/annual/revealing-wisp.jpg",
+};
 
-    const iconCls = "h-2.5 w-2.5 sm:h-3.5 sm:w-3.5";
-    if (node.id === "lord-pit") {
-        return (
-            <svg viewBox="0 0 16 16" fill="none" className={iconCls} aria-hidden="true">
-                <path d="M2.5 11.5L3.8 5.2L6.8 7.8L8 4.2L9.2 7.8L12.2 5.2L13.5 11.5H2.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                <path d="M3 13H13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-        );
-    }
-    if (node.id === "turtle-pit") {
-        return (
-            <svg viewBox="0 0 16 16" fill="none" className={iconCls} aria-hidden="true">
-                <path d="M3.5 10.5C3.5 7.4 5.5 5.2 8 5.2C10.5 5.2 12.5 7.4 12.5 10.5H3.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                <path d="M8 5.2V10.5M5.2 7.8H10.8" stroke="currentColor" strokeWidth="1.2" />
-                <path d="M2.5 10.5H13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-        );
-    }
-    if (node.id === "purple-buff") {
-        return (
-            <svg viewBox="0 0 16 16" fill="none" className={iconCls} aria-hidden="true">
-                <path d="M8 2.5C10.4 5.6 12 7.6 12 9.8C12 12.1 10.2 13.8 8 13.8C5.8 13.8 4 12.1 4 9.8C4 7.6 5.6 5.6 8 2.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-                <circle cx="8" cy="9.8" r="1.5" fill="currentColor" />
-            </svg>
-        );
-    }
-    if (node.id === "orange-buff") {
-        return (
-            <svg viewBox="0 0 16 16" fill="none" className={iconCls} aria-hidden="true">
-                <path d="M8.5 2.2C8.7 4.7 11.4 5.8 11.4 9.2C11.4 11.7 9.6 13.5 7.4 13.5C5.2 13.5 3.6 11.8 3.6 9.6C3.6 7.8 4.7 6.5 5.8 5.6C5.6 6.8 6.2 7.5 6.9 7.5C7.7 7.5 8.1 5.4 8.5 2.2Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-            </svg>
-        );
-    }
-    if (node.id === "gold-crab") {
-        return (
-            <svg viewBox="0 0 16 16" fill="none" className={iconCls} aria-hidden="true">
-                <path d="M8 2.8V13.2M10.4 5.1C10.4 4.2 9.3 3.7 8 3.7C6.6 3.7 5.6 4.3 5.6 5.4C5.6 6.5 6.7 7 8 7.4C9.4 7.8 10.5 8.4 10.5 9.7C10.5 10.9 9.4 11.7 8 11.7C6.5 11.7 5.4 11 5.4 10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
-        );
-    }
-    if (node.id === "lithowanderer") {
-        return (
-            <svg viewBox="0 0 16 16" fill="none" className={iconCls} aria-hidden="true">
-                <path d="M2.5 6C4.2 4.5 5.8 4.5 7.5 6C9.2 7.5 10.8 7.5 13.5 5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                <path d="M2.5 10C4.2 8.5 5.8 8.5 7.5 10C9.2 11.5 10.8 11.5 13.5 9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-        );
-    }
-    if (node.id === "golden-turret") {
-        return (
-            <svg viewBox="0 0 16 16" fill="none" className={iconCls} aria-hidden="true">
-                <path d="M4.5 13.5L5.5 6.5H10.5L11.5 13.5H4.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-                <path d="M4 6.5L5 4H11L12 6.5H4Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-                <path d="M3 13.5H13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-        );
-    }
-    // Small jungle camps: Horned Lizard, Fire Beetle, Lava Golem
-    return (
-        <svg viewBox="0 0 16 16" fill="none" className={iconCls} aria-hidden="true">
-            <path d="M8 2.8L12.6 8L8 13.2L3.4 8L8 2.8Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-            <circle cx="8" cy="8" r="1.4" fill="currentColor" />
-        </svg>
-    );
+const ANNUAL_EMBLEM_BY_ID: Record<AnnualMapEffect["id"], string> = {
+    "golden-turret": "/images/map/pins/annual-golden-turret.png",
+    "healing-turtle": "/images/map/pins/annual-healing-turtle.png",
+    "flying-cloud": "/images/map/pins/annual-flying-cloud.png",
+    "revealing-wisp": "/images/map/pins/vision-wisp.png",
+};
+
+const ANNUAL_BANNER_BY_ID: Record<AnnualMapEffect["id"], string> = {
+    "golden-turret": "/images/map/details/golden-turret.jpg",
+    "healing-turtle": "/images/map/details/turtle-pit.jpg",
+    "flying-cloud": "/images/map/details/flying-cloud-detail.jpg",
+    "revealing-wisp": "/images/map/details/roam-role.jpg",
+};
+
+function getCategoryLabel(node: MapNode): string {
+    if (node.id === "gold-lane") return "Gold Lane";
+    if (node.id === "exp-lane") return "EXP Lane";
+    if (node.id === "mid-lane") return "Mid Lane";
+    if (node.id === "jungle-role") return "Jungle";
+    if (node.id === "roam-role") return "Roam";
+    if (node.id === "purple-buff") return "Buff Ungu";
+    if (node.id === "orange-buff") return "Buff Oranye";
+    if (node.id.startsWith("honor-")) return "Medan Tempur Mythical Honor";
+    if (node.category === "objective") return "Objektif";
+    if (node.category === "river") return "Sungai";
+    if (node.category === "camp") return "Creep Hutan";
+    return "Medan Tempur";
 }
 
 function getPreferredModeForNode(nodeId: string): MapMode {
@@ -280,8 +150,69 @@ function getPreferredModeForNode(nodeId: string): MapMode {
 
 function getDefaultNodeForMode(mode: MapMode): string {
     if (mode === "laning") return "gold-lane";
-    if (mode === "honor") return "golden-turret";
+    if (mode === "honor") return "honor-outer-top";
     return "turtle-pit";
+}
+
+function FormattedParagraph({ text }: { text: string }) {
+    const match = text.match(
+        /^([A-Za-z][A-Za-z0-9'/\s&-]{2,32}:)\s+([\s\S]+)$/
+    );
+    if (!match) {
+        return (
+            <p className="text-[12.5px] text-ink-primary/90 leading-relaxed">
+                {text}
+            </p>
+        );
+    }
+    return (
+        <p className="text-[12.5px] text-ink-primary/90 leading-relaxed">
+            <span className="font-semibold text-white">{match[1]}</span>{" "}
+            {match[2]}
+        </p>
+    );
+}
+
+function NodeRealIcon({
+    node,
+    variant = "pin",
+    className,
+}: {
+    node: MapNode;
+    variant?: "pin" | "detail";
+    className?: string;
+}) {
+    const [failed, setFailed] = useState(false);
+    const laneRole = LANE_ROLE_BY_NODE[node.id];
+
+    if (laneRole) {
+        return <LaneIcon role={laneRole} className={cn("h-full w-full p-0.5", className)} />;
+    }
+
+    const src =
+        (variant === "detail" ? DETAIL_ICON_BY_ID[node.id] : undefined) ??
+        OFFICIAL_PIN_BY_ID[node.id] ??
+        "/images/map/pins/turtle-pit.png";
+
+    if (!failed) {
+        return (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+                src={src}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                onError={() => setFailed(true)}
+                className={cn("h-full w-full rounded-full object-cover select-none", className)}
+            />
+        );
+    }
+
+    return (
+        <span aria-hidden="true" className="text-[10px] font-bold text-role-gold">
+            {(node.shortLabel ?? node.name).slice(0, 2).toUpperCase()}
+        </span>
+    );
 }
 
 export function InteractiveMap() {
@@ -289,9 +220,12 @@ export function InteractiveMap() {
     const [creepFilter, setCreepFilter] = useState<CreepFilterKey>("all");
     const [selectedId, setSelectedId] = useState<string>("turtle-pit");
     const [hoveredId, setHoveredId] = useState<string | null>(null);
-    const [activeTimeIdx, setActiveTimeIdx] = useState<number>(2);
+    const [bottomTray, setBottomTray] = useState<BottomTrayKey>("event");
+    const [activeTimeIdx, setActiveTimeIdx] = useState<number>(0);
     const [activeAnnualId, setActiveAnnualId] = useState<AnnualMapEffect["id"] | null>(null);
     const [showEnemyMirrors, setShowEnemyMirrors] = useState<boolean>(true);
+    const [showAdjustments, setShowAdjustments] = useState<boolean>(false);
+    const [detailTab, setDetailTab] = useState<DossierTabKey>("detail");
 
     const modeNodes = useMemo(
         () => MAP_NODES.filter((n) => n.modes?.includes(activeMode)),
@@ -308,13 +242,14 @@ export function InteractiveMap() {
         visibleNodes[0] ??
         MAP_NODES[0];
 
+    const activeDetail = MAP_NODE_DETAILS[activeNode.id];
+
     const hoveredNode = useMemo(
         () => (hoveredId ? visibleNodes.find((n) => n.id === hoveredId) ?? null : null),
         [hoveredId, visibleNodes]
     );
 
-    const activeVisual = getPinVisual(activeNode);
-    const activeTimeline = MATCH_TIMELINE[activeTimeIdx] ?? MATCH_TIMELINE[2];
+    const activeTimeline = MATCH_TIMELINE[activeTimeIdx] ?? MATCH_TIMELINE[0];
     const highlightedIds = useMemo(
         () => new Set(activeTimeline.focusIds),
         [activeTimeline]
@@ -324,91 +259,124 @@ export function InteractiveMap() {
         [activeAnnualId]
     );
 
+    const eventAnchorNode = useMemo(() => {
+        if (bottomTray !== "event" || activeAnnualId) return null;
+        const primaryId = activeTimeline.focusIds[0];
+        return visibleNodes.find((n) => n.id === primaryId) ?? null;
+    }, [bottomTray, activeAnnualId, activeTimeline, visibleNodes]);
+
+    const currentMapSrc = activeAnnualId
+        ? ANNUAL_MAP_IMG_BY_ID[activeAnnualId]
+        : "/images/map/sanctum-base.jpg";
+
+    const showPins = !activeAnnualId;
+    const activeDetailBanner = DETAIL_BANNER_BY_ID[activeNode.id];
+    const hasStatGrowth = Boolean(
+        activeDetail?.stats?.some((s) => s.growth && s.growth !== "-" && s.growth !== "0")
+    );
+    const hasExtraTab = Boolean(
+        (activeDetail?.skills && activeDetail.skills.length > 0) || activeDetail?.lore
+    );
+
+    const selectNode = (id: string) => {
+        setSelectedId(id);
+        setDetailTab("detail");
+    };
+
     const handleModeChange = (nextMode: MapMode) => {
-        if (nextMode === activeMode) return;
+        if (nextMode === activeMode && !activeAnnualId) return;
         setActiveMode(nextMode);
+        setActiveAnnualId(null);
+        setBottomTray("event");
         setHoveredId(null);
         setCreepFilter("all");
-        setSelectedId(getDefaultNodeForMode(nextMode));
+        selectNode(getDefaultNodeForMode(nextMode));
+    };
+
+    const handleTraySwitch = (tray: BottomTrayKey) => {
+        setBottomTray(tray);
+        if (tray === "annual" && !activeAnnualId) {
+            setActiveAnnualId("golden-turret");
+        }
+        if (tray === "event") {
+            setActiveAnnualId(null);
+        }
     };
 
     const handleTimelineSelect = (idx: number) => {
         setActiveTimeIdx(idx);
+        setActiveAnnualId(null);
+        setBottomTray("event");
         const step = MATCH_TIMELINE[idx];
-        const firstFocus = step?.focusIds[0];
-        if (!firstFocus) return;
-        if (visibleNodes.some((n) => n.id === firstFocus)) {
-            setSelectedId(firstFocus);
+        const matched = step?.focusIds.find((id) =>
+            visibleNodes.some((n) => n.id === id)
+        );
+        if (matched) {
+            selectNode(matched);
         }
     };
 
     const jumpToNode = (nodeId: string) => {
         const nextMode = getPreferredModeForNode(nodeId);
         setActiveMode(nextMode);
+        setActiveAnnualId(null);
         setCreepFilter("all");
-        setSelectedId(nodeId);
+        selectNode(nodeId);
         setHoveredId(null);
     };
 
-    const modeTitle =
-        activeMode === "laning"
-            ? "Peta Sanctum Island — Laning"
-            : activeMode === "honor"
-                ? "Peta Sanctum Island — Mythical Honor"
-                : "Peta Sanctum Island — Creep & Objektif";
-
     return (
-        <div className="space-y-5">
-            {/* Primary Mode Bar (Mirrors in-game Laning / Creep / Mythical Honor tabs) */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div
-                    role="tablist"
-                    aria-label="Mode tampilan peta Sanctum Island"
-                    className="surface-panel inline-flex w-full sm:w-auto items-center gap-1 overflow-x-auto no-scrollbar rounded-lg p-1"
-                >
-                    {MODE_TABS.map((tab) => {
-                        const active = activeMode === tab.id;
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={active}
-                                onClick={() => handleModeChange(tab.id)}
-                                className={cn(
-                                    "relative flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold uppercase tracking-wide whitespace-nowrap transition-colors shrink-0",
-                                    active
-                                        ? "text-[#090a0d]"
-                                        : "text-ink-muted hover:text-white"
-                                )}
-                            >
-                                {active && (
-                                    <motion.span
-                                        layoutId="map-mode-pill"
-                                        transition={{ type: "spring", stiffness: 460, damping: 36 }}
-                                        className="absolute inset-0 rounded-md bg-role-gold"
-                                        aria-hidden="true"
-                                    />
-                                )}
-                                <span className="relative z-10 hidden sm:inline">{tab.label}</span>
-                                <span className="relative z-10 sm:hidden">{tab.shortLabel}</span>
-                                <span
+        <div className="space-y-4">
+            {/* Top Bar */}
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                    <div
+                        role="tablist"
+                        aria-label="Mode peta Sanctum Island"
+                        className="inline-flex w-full sm:w-auto items-center rounded-lg border border-white/10 bg-surface-1 p-1 overflow-x-auto no-scrollbar"
+                    >
+                        {MODE_TABS.map((tab) => {
+                            const active = activeMode === tab.id && !activeAnnualId;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={active}
+                                    onClick={() => handleModeChange(tab.id)}
                                     className={cn(
-                                        "relative z-10 font-mono text-[10px] tabular-nums",
-                                        active ? "text-[#090a0d]/80" : "text-ink-muted"
+                                        "relative flex-1 sm:flex-initial px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap rounded-md transition-colors shrink-0",
+                                        active ? "text-[#090b10]" : "text-ink-muted hover:text-white"
                                     )}
                                 >
-                                    {tab.count}
-                                </span>
-                            </button>
-                        );
-                    })}
+                                    {active && (
+                                        <motion.span
+                                            layoutId="map-mode-pill"
+                                            transition={{ type: "spring", stiffness: 460, damping: 36 }}
+                                            className="absolute inset-0 rounded-md bg-role-gold"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                    <span className="relative z-10 hidden sm:inline">{tab.label}</span>
+                                    <span className="relative z-10 sm:hidden">{tab.shortLabel}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setShowAdjustments(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-surface-1 px-3 py-2 text-xs font-medium text-ink-secondary hover:border-white/20 hover:text-white transition-colors"
+                    >
+                        <HelpCircle className="h-3.5 w-3.5 text-role-gold" aria-hidden="true" />
+                        <span>Penyesuaian Medan Tempur</span>
+                    </button>
                 </div>
 
-                {/* Contextual Secondary Controls */}
-                {activeMode === "creep" && (
+                {activeMode === "creep" && !activeAnnualId && (
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="surface-panel flex items-center gap-1 overflow-x-auto no-scrollbar rounded-lg p-1">
+                        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-lg border border-white/10 bg-surface-1 p-1">
                             {CREEP_FILTERS.map((tab) => {
                                 const active = creepFilter === tab.id;
                                 return (
@@ -421,19 +389,16 @@ export function InteractiveMap() {
                                             const firstMatch = modeNodes.find((n) =>
                                                 tab.id === "all" ? true : n.category === tab.id
                                             );
-                                            if (firstMatch) setSelectedId(firstMatch.id);
+                                            if (firstMatch) selectNode(firstMatch.id);
                                         }}
                                         className={cn(
-                                            "inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors shrink-0",
+                                            "rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors shrink-0",
                                             active
                                                 ? "bg-surface-3 text-white"
-                                                : "text-ink-muted hover:bg-white/4 hover:text-white"
+                                                : "text-ink-muted hover:bg-white/5 hover:text-white"
                                         )}
                                     >
-                                        {tab.id !== "all" && (
-                                            <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", tab.dotClass)} />
-                                        )}
-                                        <span>{tab.label}</span>
+                                        {tab.label}
                                     </button>
                                 );
                             })}
@@ -444,228 +409,83 @@ export function InteractiveMap() {
                             aria-pressed={showEnemyMirrors}
                             onClick={() => setShowEnemyMirrors((v) => !v)}
                             className={cn(
-                                "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wide whitespace-nowrap transition-colors",
+                                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors",
                                 showEnemyMirrors
-                                    ? "border-enemy/45 bg-enemy/12 text-rose-300"
-                                    : "border-white/10 bg-surface-1 text-ink-muted hover:text-white"
+                                    ? "border-white/18 bg-surface-2 text-ink-primary"
+                                    : "border-white/8 bg-surface-1 text-ink-muted hover:text-white"
                             )}
                         >
                             <span
                                 className={cn(
                                     "h-1.5 w-1.5 rounded-full",
-                                    showEnemyMirrors ? "bg-enemy" : "bg-ink-muted/60"
+                                    showEnemyMirrors ? "bg-enemy" : "bg-ink-muted/50"
                                 )}
                             />
-                            <span>Sisi Musuh</span>
+                            <span>Sisi Lawan</span>
                         </button>
                     </div>
                 )}
-
-                {activeMode === "honor" && (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-role-gold/35 bg-role-gold/10 px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wide text-role-gold self-start sm:self-auto">
-                        <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Rank 25★+ · Patch 2.2.38</span>
-                    </span>
-                )}
             </div>
 
-            <div className="grid gap-5 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:items-start">
-                {/* Left Top: Sanctum Island Interactive Map */}
-                <div className="min-w-0 order-1 lg:order-0 lg:col-span-7 lg:col-start-1 lg:row-start-1">
-                    <div className="surface-panel overflow-hidden rounded-lg">
-                        <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                            <span className="font-display text-sm font-bold uppercase tracking-wider text-white">
-                                {modeTitle}
-                            </span>
-                            <div className="flex items-center gap-2">
-                                {activeAnnual && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveAnnualId(null)}
-                                        className="inline-flex items-center gap-1 rounded-sm border border-white/12 bg-surface-2 px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-primary hover:bg-surface-3 transition-colors"
-                                    >
-                                        <span>Overlay: {activeAnnual.title}</span>
-                                        <X className="h-3 w-3 text-ink-muted" aria-hidden="true" />
-                                    </button>
-                                )}
-                                <span className="font-mono text-[10px] text-ink-muted hidden sm:inline">
-                                    Hover atau klik pin
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="p-3 sm:p-4 space-y-3">
-                            {/* Native 2400x1080 (20:9) Map Viewport */}
-                            <div className="relative w-full aspect-[20/9] overflow-hidden rounded-md border border-white/12 bg-surface-0">
+            <div className="grid gap-4 lg:grid-cols-12 lg:items-start">
+                {/* Left Column: Sanctum Island Map + Quick Selector Strip + Event / Annual Bar */}
+                <div className="min-w-0 lg:col-span-8">
+                    <div className="overflow-hidden rounded-lg border border-white/10 bg-surface-1">
+                        <div className="relative w-full aspect-1600/1104 overflow-hidden bg-[#0b1320]">
+                            <AnimatePresence mode="sync">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img
-                                    src="/images/map/land-of-dawn.jpg"
-                                    alt="Peta Sanctum Island Land of Dawn Mobile Legends"
-                                    className="h-full w-full object-cover select-none"
+                                <motion.img
+                                    key={currentMapSrc}
+                                    src={currentMapSrc}
+                                    alt={
+                                        activeAnnual
+                                            ? `Peta ${activeAnnual.title} Mobile Legends`
+                                            : "Peta Sanctum Island Mobile Legends"
+                                    }
+                                    initial={{ opacity: 0.45 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0.45 }}
+                                    transition={{ duration: 0.18 }}
+                                    className="absolute inset-0 h-full w-full object-cover select-none"
                                     draggable={false}
                                 />
+                            </AnimatePresence>
 
-                                {/* Subtle SVG Vector Overlay for Directional Effects Only (circles rendered in HTML so aspect stays 1:1) */}
-                                <AnimatePresence>
-                                    {activeAnnualId === "flying-cloud" && (
-                                        <motion.svg
-                                            key="overlay-cloud-paths"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            transition={{ duration: 0.22 }}
-                                            viewBox="0 0 100 100"
-                                            preserveAspectRatio="none"
-                                            className="pointer-events-none absolute inset-0 h-full w-full z-10"
-                                            aria-hidden="true"
-                                        >
-                                            <motion.path
-                                                d="M21 76.5 Q18.5 56 20.6 38"
-                                                fill="none"
-                                                stroke="#5da1e0"
-                                                strokeWidth="0.9"
-                                                strokeDasharray="2.4 1.8"
-                                                animate={{ strokeDashoffset: [0, -8.4] }}
-                                                transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
-                                            />
-                                            <motion.path
-                                                d="M21 76.5 Q31 62 41 49"
-                                                fill="none"
-                                                stroke="#5da1e0"
-                                                strokeWidth="0.9"
-                                                strokeDasharray="2.4 1.8"
-                                                animate={{ strokeDashoffset: [0, -8.4] }}
-                                                transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
-                                            />
-                                            <motion.path
-                                                d="M21 76.5 Q43 84 65 80.5"
-                                                fill="none"
-                                                stroke="#5da1e0"
-                                                strokeWidth="0.9"
-                                                strokeDasharray="2.4 1.8"
-                                                animate={{ strokeDashoffset: [0, -8.4] }}
-                                                transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
-                                            />
-                                        </motion.svg>
-                                    )}
-
-                                    {activeAnnualId === "healing-turtle" && (
-                                        <motion.svg
-                                            key="overlay-turtle-push"
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            transition={{ duration: 0.22 }}
-                                            viewBox="0 0 100 100"
-                                            preserveAspectRatio="none"
-                                            className="pointer-events-none absolute inset-0 h-full w-full z-10"
-                                            aria-hidden="true"
-                                        >
-                                            <motion.path
-                                                d="M66 56.5 Q75 40 69.5 18"
-                                                fill="none"
-                                                stroke="#45b887"
-                                                strokeWidth="0.95"
-                                                strokeDasharray="2.2 1.6"
-                                                animate={{ strokeDashoffset: [0, -7.6] }}
-                                                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                                            />
-                                        </motion.svg>
-                                    )}
-                                </AnimatePresence>
-
-                                {/* Annual Map Circular Overlays (true 1:1 circles) */}
-                                {activeAnnualId === "golden-turret" &&
-                                    ANNUAL_OVERLAY_POINTS.turrets.map((t, idx) => (
+                            {showPins &&
+                                activeMode === "creep" &&
+                                showEnemyMirrors &&
+                                visibleNodes.map((node) =>
+                                    node.mirror ? (
                                         <span
-                                            key={`turret-${idx}`}
-                                            style={{ left: `${t.x}%`, top: `${t.y}%` }}
+                                            key={`${node.id}-mirror`}
+                                            style={{ left: `${node.mirror.x}%`, top: `${node.mirror.y}%` }}
+                                            title={node.mirror.label}
                                             aria-hidden="true"
-                                            className={cn(
-                                                "pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 h-3.5 w-3.5 sm:h-4.5 sm:w-4.5 rounded-full border-2",
-                                                t.side === "ally"
-                                                    ? "border-role-gold bg-role-gold/25 shadow-[0_0_0_2px_rgba(9,10,13,0.65)]"
-                                                    : "border-role-gold/75 bg-enemy/20 border-dashed"
-                                            )}
+                                            className="pointer-events-none sm:pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full border border-enemy/90 bg-[#1b0c12]/90"
                                         />
-                                    ))}
-
-                                {activeAnnualId === "healing-turtle" && (
-                                    <span
-                                        style={{
-                                            left: `${ANNUAL_OVERLAY_POINTS.turtle.x}%`,
-                                            top: `${ANNUAL_OVERLAY_POINTS.turtle.y}%`,
-                                        }}
-                                        aria-hidden="true"
-                                        className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 h-14 w-14 sm:h-20 sm:w-20 rounded-full border-2 border-positive/80 bg-positive/12 motion-safe:animate-pulse"
-                                    />
+                                    ) : null
                                 )}
 
-                                {activeAnnualId === "flying-cloud" && (
-                                    <span
-                                        style={{
-                                            left: `${ANNUAL_OVERLAY_POINTS.fountain.x}%`,
-                                            top: `${ANNUAL_OVERLAY_POINTS.fountain.y}%`,
-                                        }}
-                                        aria-hidden="true"
-                                        className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 h-12 w-12 sm:h-16 sm:w-16 rounded-full border-2 border-role-mid/85 bg-role-mid/15 motion-safe:animate-pulse"
-                                    />
-                                )}
-
-                                {activeAnnualId === "revealing-wisp" &&
-                                    ANNUAL_OVERLAY_POINTS.wisps.map((w, idx) => (
-                                        <span
-                                            key={`wisp-${idx}`}
-                                            style={{ left: `${w.x}%`, top: `${w.y}%` }}
-                                            aria-hidden="true"
-                                            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 flex h-9 w-9 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-dashed border-role-roam/80 bg-role-roam/12"
-                                        >
-                                            <span className="h-2 w-2 rounded-full bg-role-roam shadow-[0_0_0_2px_rgba(9,10,13,0.8)]" />
-                                        </span>
-                                    ))}
-
-                                {/* Base Labels */}
-                                <span
-                                    style={{ left: "21.2%", top: "77.5%" }}
-                                    className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-ally/45 bg-[#080d16]/92 px-1 py-0.5 font-mono text-[7px] sm:text-[9px] font-bold uppercase text-sky-300 leading-none whitespace-nowrap"
-                                >
-                                    ALLY BASE
-                                </span>
-                                <span
-                                    style={{ left: "68.0%", top: "13.0%" }}
-                                    className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-enemy/45 bg-[#1a0b10]/92 px-1 py-0.5 font-mono text-[7px] sm:text-[9px] font-bold uppercase text-rose-300 leading-none whitespace-nowrap"
-                                >
-                                    ENEMY BASE
-                                </span>
-
-                                {/* Optional Enemy-Side Mirror Indicators (Creep mode) */}
-                                {activeMode === "creep" &&
-                                    showEnemyMirrors &&
-                                    visibleNodes.map((node) =>
-                                        node.mirror ? (
-                                            <span
-                                                key={`${node.id}-mirror`}
-                                                style={{ left: `${node.mirror.x}%`, top: `${node.mirror.y}%` }}
-                                                title={node.mirror.label}
-                                                aria-hidden="true"
-                                                className="pointer-events-none sm:pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2 h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full border border-enemy/85 bg-[#1c0c12]/90"
-                                            />
-                                        ) : null
-                                    )}
-
-                                {/* Interactive Node Pins */}
-                                {visibleNodes.map((node) => {
-                                    const visual = getPinVisual(node);
+                            {showPins &&
+                                visibleNodes.map((node) => {
                                     const isSelected = activeNode.id === node.id;
-                                    const isTimeHighlight = highlightedIds.has(node.id);
-                                    const alignLeft = node.x > 64 || node.id === "jungle-role";
+                                    const isTimeHighlight =
+                                        bottomTray === "event" && highlightedIds.has(node.id);
+                                    const isLaneMode = activeMode === "laning";
+                                    const isHonorMode = activeMode === "honor";
+                                    const hasHonorHalo = isHonorMode && HONOR_HALO_IDS.has(node.id);
+                                    const alignLeft =
+                                        node.id === "gold-lane" ||
+                                        node.id === "roam-role" ||
+                                        node.id === "jungle-role" ||
+                                        node.x > 66;
 
                                     return (
                                         <button
                                             key={node.id}
                                             type="button"
                                             aria-pressed={isSelected}
-                                            onClick={() => setSelectedId(node.id)}
+                                            onClick={() => selectNode(node.id)}
                                             onMouseEnter={() => setHoveredId(node.id)}
                                             onMouseLeave={() =>
                                                 setHoveredId((cur) => (cur === node.id ? null : cur))
@@ -677,562 +497,736 @@ export function InteractiveMap() {
                                             style={{ left: `${node.x}%`, top: `${node.y}%` }}
                                             aria-label={node.name}
                                             className={cn(
-                                                "group absolute -translate-x-1/2 -translate-y-1/2 flex h-4 w-4 xs:h-5 xs:w-5 sm:h-7 sm:w-7 md:h-8 md:w-8 items-center justify-center rounded-full border-[1.5px] sm:border-2 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
-                                                visual.pinClass,
-                                                isSelected
-                                                    ? "z-30 scale-112 xs:scale-118 ring-2 ring-white"
-                                                    : isTimeHighlight
-                                                        ? "z-20 scale-106 ring-1 ring-role-gold"
-                                                        : "z-10 opacity-95 hover:z-25 hover:scale-110"
+                                                "group absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
+                                                isLaneMode
+                                                    ? "h-7 w-7 sm:h-9 sm:w-9 rounded-md border bg-[#0c111b]/92 p-1"
+                                                    : isHonorMode
+                                                        ? "h-6 w-6 sm:h-7.5 sm:w-7.5 rounded-full"
+                                                        : "h-6.5 w-6.5 sm:h-9 sm:w-9 rounded-full border bg-[#0c111b]/92 overflow-hidden p-0.5",
+                                                isHonorMode
+                                                    ? isSelected
+                                                        ? "z-30 scale-115 ring-2 ring-[#9ff2d2]"
+                                                        : "z-20 hover:z-25 hover:scale-110"
+                                                    : isSelected
+                                                        ? "z-30 scale-115 border-role-gold ring-2 ring-role-gold/70"
+                                                        : isTimeHighlight
+                                                            ? "z-20 scale-106 border-role-gold/80"
+                                                            : "z-10 border-white/30 hover:z-25 hover:scale-110 hover:border-role-gold/80"
                                             )}
                                         >
-                                            {/* Subtle ping ONLY for pins linked to the active timeline minute */}
-                                            {isTimeHighlight && !isSelected && (
+                                            {hasHonorHalo && (
                                                 <span
                                                     aria-hidden="true"
-                                                    className="pointer-events-none absolute -inset-1 rounded-full border border-role-gold/75 motion-safe:animate-ping"
+                                                    className="pointer-events-none absolute -inset-2 sm:-inset-2.5 rounded-full border border-[#a8f5d8]/55 bg-[#7ae8bf]/12"
                                                 />
                                             )}
 
-                                            {renderNodeGlyph(node)}
+                                            <NodeRealIcon node={node} variant="pin" />
 
-                                            {/* Crisp role nameplates in Laning mode on md+ */}
-                                            {activeMode === "laning" && (
+                                            {isLaneMode && (
                                                 <span
                                                     aria-hidden="true"
                                                     className={cn(
-                                                        "pointer-events-none hidden md:flex items-center gap-1 absolute top-1/2 -translate-y-1/2 rounded-sm border border-white/14 bg-[#090a0d]/92 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-white whitespace-nowrap shadow-sm",
-                                                        alignLeft ? "right-full mr-1.5" : "left-full ml-1.5"
+                                                        "pointer-events-none hidden md:flex flex-col justify-center absolute top-1/2 -translate-y-1/2 rounded border border-white/14 bg-[#0b1019]/92 px-2.5 py-1 shadow-md whitespace-nowrap",
+                                                        alignLeft
+                                                            ? "right-full mr-2 text-right"
+                                                            : "left-full ml-2 text-left"
                                                     )}
                                                 >
-                                                    {node.shortLabel ?? node.name}
+                                                    <span className="text-xs font-semibold text-white leading-tight">
+                                                        {node.shortLabel ?? node.name}
+                                                    </span>
+                                                    {node.recommendedClasses && (
+                                                        <span className="text-[10px] text-ink-secondary leading-tight">
+                                                            {node.recommendedClasses}
+                                                        </span>
+                                                    )}
                                                 </span>
                                             )}
                                         </button>
                                     );
                                 })}
 
-                                {/* Desktop Hover Preview Tooltip (auto-flips at viewport edges) */}
-                                <AnimatePresence>
-                                    {hoveredNode && activeMode !== "laning" && (
-                                        <motion.div
-                                            key={hoveredNode.id}
-                                            initial={{ opacity: 0, y: 4 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: 2 }}
-                                            transition={{ duration: 0.14 }}
-                                            style={{
-                                                left: `${Math.min(Math.max(hoveredNode.x, 18), 82)}%`,
-                                                top: `${hoveredNode.y < 38 ? hoveredNode.y + 11 : hoveredNode.y - 11}%`,
-                                            }}
-                                            className={cn(
-                                                "pointer-events-none hidden lg:block absolute z-40 w-max max-w-52 -translate-x-1/2 rounded-md border border-white/14 bg-[#0c0e13]/96 px-2.5 py-1.5 shadow-lg",
-                                                hoveredNode.y < 38 ? "translate-y-0" : "-translate-y-full"
-                                            )}
-                                            aria-hidden="true"
-                                        >
-                                            <p className="font-display text-xs font-bold uppercase tracking-wide text-white leading-tight">
-                                                {hoveredNode.shortLabel ?? hoveredNode.name}
-                                            </p>
-                                            <p className="mt-0.5 font-mono text-[9.5px] text-role-gold tabular-nums">
-                                                {hoveredNode.spawnTime}
-                                            </p>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-
-                            {/* Compact Inline Mode Hint / Legend */}
-                            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 font-mono text-[10px] uppercase text-ink-muted">
-                                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-                                    {activeMode === "creep" ? (
-                                        <>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="h-2 w-2 rounded-full bg-role-gold" />
-                                                <span>Objektif</span>
-                                            </span>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="h-2 w-2 rounded-full bg-role-jungle" />
-                                                <span>Purple</span>
-                                            </span>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="h-2 w-2 rounded-full bg-orange-400" />
-                                                <span>Orange / Camp</span>
-                                            </span>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="h-2 w-2 rounded-full bg-role-roam" />
-                                                <span>Sungai</span>
-                                            </span>
-                                            {showEnemyMirrors && (
-                                                <span className="inline-flex items-center gap-1.5">
-                                                    <span className="h-2 w-2 rounded-full border border-enemy bg-[#1c0c12]" />
-                                                    <span>Sisi Musuh</span>
-                                                </span>
-                                            )}
-                                        </>
-                                    ) : activeMode === "laning" ? (
-                                        <>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="h-2 w-2 rounded-full bg-role-gold" />
-                                                <span>Gold</span>
-                                            </span>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="h-2 w-2 rounded-full bg-role-exp" />
-                                                <span>EXP</span>
-                                            </span>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="h-2 w-2 rounded-full bg-role-mid" />
-                                                <span>Mid</span>
-                                            </span>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="h-2 w-2 rounded-full bg-role-jungle" />
-                                                <span>Jungle</span>
-                                            </span>
-                                            <span className="inline-flex items-center gap-1.5">
-                                                <span className="h-2 w-2 rounded-full bg-role-roam" />
-                                                <span>Roam</span>
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <span>Sorotan area terdampak aturan Mythical Honor+</span>
-                                    )}
-                                </div>
-                                <span className="inline-flex items-center gap-1 text-role-gold shrink-0">
-                                    <Clock className="h-3 w-3" aria-hidden="true" />
-                                    <span>Fokus {activeTimeline.time}</span>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Left Bottom (Desktop) / Below Details (Mobile): 4 Annual Map Changes Switcher */}
-                <div className="min-w-0 order-3 lg:order-0 lg:col-span-7 lg:col-start-1 lg:row-start-2">
-                    <section className="surface-panel overflow-hidden rounded-lg">
-                        <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                            <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white">
-                                Perubahan Map Tahunan
-                            </h2>
-                            <span className="font-mono text-[10px] text-ink-muted">
-                                Klik untuk sorot overlay peta
-                            </span>
-                        </div>
-
-                        <div className="p-3 sm:p-4 space-y-3">
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                {ANNUAL_MAP_CHANGES.map((item) => {
-                                    const active = activeAnnualId === item.id;
-                                    const accent = ANNUAL_ACCENTS[item.accent];
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            aria-pressed={active}
-                                            onClick={() =>
-                                                setActiveAnnualId((cur) =>
-                                                    cur === item.id ? null : item.id
-                                                )
-                                            }
-                                            className={cn(
-                                                "min-w-0 flex flex-col gap-2 rounded-md border p-2.5 text-left transition-colors",
-                                                active
-                                                    ? accent.activeCard
-                                                    : "border-white/8 bg-surface-0 hover:border-white/20 hover:bg-surface-2"
-                                            )}
-                                        >
-                                            <div className="flex items-center justify-between gap-1.5">
-                                                <span
-                                                    className={cn(
-                                                        "flex h-7 w-7 items-center justify-center rounded-sm border shrink-0",
-                                                        active
-                                                            ? accent.iconBox
-                                                            : "border-white/10 bg-surface-1 text-ink-secondary"
-                                                    )}
-                                                >
-                                                    {renderAnnualIcon(item.id, "h-3.5 w-3.5")}
-                                                </span>
-                                                <span className="font-mono text-[9px] font-bold text-ink-muted">
-                                                    {item.patchTag}
-                                                </span>
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-xs font-bold text-white leading-tight">
-                                                    {item.title}
-                                                </p>
-                                                <p className="mt-0.5 font-mono text-[9.5px] uppercase text-ink-muted truncate">
-                                                    {item.shortTag}
-                                                </p>
-                                            </div>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            <AnimatePresence mode="wait">
-                                {activeAnnual && (
+                            <AnimatePresence>
+                                {showPins && eventAnchorNode && activeMode === "creep" && (
                                     <motion.div
-                                        key={activeAnnual.id}
-                                        initial={{ opacity: 0, y: 6 }}
+                                        key={`event-callout-${activeTimeline.time}`}
+                                        initial={{ opacity: 0, y: 4 }}
                                         animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -4 }}
-                                        transition={{ duration: 0.18 }}
-                                        className={cn(
-                                            "rounded-r-md border border-white/8 border-l-3 bg-surface-0 p-3.5 space-y-2.5",
-                                            ANNUAL_ACCENTS[activeAnnual.accent].rail
-                                        )}
+                                        exit={{ opacity: 0 }}
+                                        transition={{ duration: 0.16 }}
+                                        style={{
+                                            left: `${Math.min(Math.max(eventAnchorNode.x, 22), 76)}%`,
+                                            top: `${Math.max(eventAnchorNode.y - 9, 14)}%`,
+                                        }}
+                                        className="pointer-events-none hidden sm:flex absolute z-35 -translate-x-1/2 -translate-y-full items-center gap-2 rounded border border-role-gold/45 bg-[#121620]/94 px-2.5 py-1.5 shadow-xl"
                                     >
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div>
-                                                <h3 className="font-display text-base font-extrabold uppercase tracking-wide text-white">
-                                                    {activeAnnual.title}
-                                                </h3>
-                                                <p className="mt-0.5 text-xs text-ink-secondary leading-relaxed">
-                                                    {activeAnnual.summary}
-                                                </p>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                aria-label="Tutup detail overlay"
-                                                onClick={() => setActiveAnnualId(null)}
-                                                className="flex h-7 w-7 items-center justify-center rounded-sm border border-white/10 text-ink-muted hover:text-white hover:bg-white/5 shrink-0"
-                                            >
-                                                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                                            </button>
-                                        </div>
+                                        <span className="h-5 w-5 shrink-0 flex items-center justify-center rounded-full overflow-hidden">
+                                            <NodeRealIcon node={eventAnchorNode} variant="detail" />
+                                        </span>
+                                        <span className="text-xs font-medium text-ink-primary whitespace-nowrap">
+                                            {activeTimeline.title}
+                                        </span>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
 
-                                        <ul className="space-y-1 text-xs text-ink-primary/90 leading-relaxed">
-                                            {activeAnnual.keyFacts.map((fact) => (
-                                                <li key={fact} className="flex items-start gap-2">
-                                                    <span
-                                                        className={cn(
-                                                            "mt-1.5 h-1.5 w-1.5 rounded-full shrink-0",
-                                                            ANNUAL_ACCENTS[activeAnnual.accent].dot
-                                                        )}
-                                                    />
-                                                    <span>{fact}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-
-                                        <p className="border-t border-white/8 pt-2 text-[11px] text-ink-secondary">
-                                            <span className="font-bold uppercase tracking-wide text-role-gold mr-1.5">
-                                                Tips:
-                                            </span>
-                                            {activeAnnual.tip}
+                            <AnimatePresence>
+                                {showPins && hoveredNode && activeMode !== "laning" && (
+                                    <motion.div
+                                        key={hoveredNode.id}
+                                        initial={{ opacity: 0, y: 4 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: 2 }}
+                                        transition={{ duration: 0.12 }}
+                                        style={{
+                                            left: `${Math.min(Math.max(hoveredNode.x, 18), 82)}%`,
+                                            top: `${hoveredNode.y < 36 ? hoveredNode.y + 8 : hoveredNode.y - 8}%`,
+                                        }}
+                                        className={cn(
+                                            "pointer-events-none hidden lg:block absolute z-40 w-max max-w-52 -translate-x-1/2 rounded border border-white/14 bg-[#0d111a]/95 px-2.5 py-1.5 shadow-lg",
+                                            hoveredNode.y < 36 ? "translate-y-0" : "-translate-y-full"
+                                        )}
+                                        aria-hidden="true"
+                                    >
+                                        <p className="text-xs font-semibold text-white leading-tight">
+                                            {hoveredNode.name}
+                                        </p>
+                                        <p className="mt-0.5 text-[11px] font-mono text-role-gold tabular-nums">
+                                            {hoveredNode.spawnTime}
                                         </p>
                                     </motion.div>
                                 )}
                             </AnimatePresence>
                         </div>
-                    </section>
-                </div>
 
-                {/* Right Column: Active Node Details + Honor Board + Balanced Directory */}
-                <div className="min-w-0 space-y-4 order-2 lg:order-0 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
-                    <AnimatePresence mode="wait">
-                        <motion.article
-                            key={activeNode.id}
-                            initial={{ opacity: 0, y: 6 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -4 }}
-                            transition={{ duration: 0.16 }}
-                            className="surface-panel overflow-hidden rounded-lg"
-                        >
-                            <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span
+                        {/* Horizontal Quick Selector Strip — menjaga tinggi panel kanan tetap sejajar peta */}
+                        {!activeAnnual && (
+                            <div className="border-t border-white/8 bg-surface-0/75 px-3 py-2">
+                                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                                    {visibleNodes.map((node) => {
+                                        const selected = node.id === activeNode.id;
+                                        return (
+                                            <button
+                                                key={node.id}
+                                                type="button"
+                                                aria-pressed={selected}
+                                                onClick={() => selectNode(node.id)}
+                                                className={cn(
+                                                    "inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors shrink-0 border",
+                                                    selected
+                                                        ? "border-role-gold/60 bg-role-gold/12 text-role-gold font-semibold"
+                                                        : "border-white/6 bg-surface-1/70 text-ink-secondary hover:border-white/15 hover:text-white"
+                                                )}
+                                            >
+                                                <span className="h-4 w-4 shrink-0 flex items-center justify-center rounded-full overflow-hidden">
+                                                    <NodeRealIcon node={node} variant="pin" />
+                                                </span>
+                                                <span>{node.shortLabel ?? node.name}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Integrated Bottom Bar: Event <-> Perubahan Map Tahunan */}
+                        <div className="border-t border-white/8 bg-surface-1">
+                            <div className="flex items-center justify-between gap-2 border-b border-white/8 px-3 py-2">
+                                <div className="inline-flex items-center gap-1 rounded bg-surface-0 p-0.5 border border-white/8">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleTraySwitch("event")}
                                         className={cn(
-                                            "rounded-sm border px-2 py-0.5 font-mono text-[10px] font-bold uppercase leading-none",
-                                            activeVisual.badgeClass
+                                            "rounded px-3 py-1 text-xs font-semibold transition-colors",
+                                            bottomTray === "event"
+                                                ? "bg-surface-3 text-white"
+                                                : "text-ink-muted hover:text-white"
                                         )}
                                     >
-                                        {activeVisual.groupLabel}
-                                    </span>
-                                    {activeNode.patchTag && (
-                                        <span className="rounded-sm bg-role-gold/15 border border-role-gold/30 px-2 py-0.5 font-mono text-[10px] font-bold text-role-gold leading-none">
-                                            {activeNode.patchTag}
-                                        </span>
-                                    )}
+                                        Event
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleTraySwitch("annual")}
+                                        className={cn(
+                                            "rounded px-3 py-1 text-xs font-semibold transition-colors",
+                                            bottomTray === "annual"
+                                                ? "bg-surface-3 text-white"
+                                                : "text-ink-muted hover:text-white"
+                                        )}
+                                    >
+                                        Perubahan Map Tahunan
+                                    </button>
                                 </div>
-                                {activeNode.recommendedClasses && (
-                                    <span className="font-mono text-[10px] font-semibold text-ink-secondary">
-                                        {activeNode.recommendedClasses}
-                                    </span>
+
+                                {activeAnnual && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setActiveAnnualId(null);
+                                            setBottomTray("event");
+                                        }}
+                                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-ink-secondary hover:bg-white/6 hover:text-white transition-colors"
+                                    >
+                                        <span>Kembali ke Peta Dasar</span>
+                                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </button>
                                 )}
                             </div>
 
-                            <div className="p-4 space-y-3.5">
-                                <div className="flex items-center gap-2.5">
-                                    <span
-                                        className={cn(
-                                            "flex h-9 w-9 items-center justify-center rounded-md border shrink-0",
-                                            activeVisual.pinClass
-                                        )}
-                                    >
-                                        {renderNodeGlyph(activeNode)}
-                                    </span>
-                                    <div className="min-w-0">
-                                        <h2 className="font-display text-xl xs:text-2xl font-extrabold uppercase tracking-wide text-white leading-tight">
-                                            {activeNode.name}
-                                        </h2>
-                                        {activeNode.alias && (
-                                            <p className="font-mono text-[10px] text-ink-muted">
-                                                Alias: {activeNode.alias}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 xs:grid-cols-2 gap-px overflow-hidden rounded-md border border-white/10 bg-white/10">
-                                    <div className="bg-surface-0 p-3">
-                                        <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-mid">
-                                            Spawn Time
-                                        </p>
-                                        <p className="mt-1 font-mono text-xs font-semibold text-white tabular-nums">
-                                            {activeNode.spawnTime}
-                                        </p>
-                                    </div>
-                                    <div className="bg-surface-0 p-3">
-                                        <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-positive">
-                                            Respawn / Siklus
-                                        </p>
-                                        <p className="mt-1 font-mono text-xs font-semibold text-white tabular-nums">
-                                            {activeNode.respawnTime}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1">
-                                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-                                        Efek &amp; Keuntungan
-                                    </p>
-                                    <p className="text-xs text-ink-primary/90 leading-relaxed">
-                                        {activeNode.effect}
-                                    </p>
-                                </div>
-
-                                <p className="rounded-r-sm border-l-2 border-role-gold bg-role-gold/[0.07] px-3 py-2 text-xs text-ink-primary leading-relaxed">
-                                    <span className="font-bold uppercase tracking-wide text-role-gold mr-1.5">
-                                        Rotasi:
-                                    </span>
-                                    {activeNode.proTip}
-                                </p>
-                            </div>
-                        </motion.article>
-                    </AnimatePresence>
-
-                    {/* Dedicated Mythical Honor Panel when Honor mode is active */}
-                    {activeMode === "honor" && (
-                        <section className="surface-panel overflow-hidden rounded-lg">
-                            <div className="surface-header px-4 py-2.5 flex items-center justify-between gap-2">
-                                <h3 className="font-mono text-[10px] font-bold uppercase tracking-wider text-role-gold">
-                                    Medan Tempur Mythical Honor (Patch 2.2.38)
-                                </h3>
-                            </div>
-                            <div className="divide-y divide-white/6">
-                                {MYTHICAL_HONOR_ADJUSTMENTS.map((adj) => (
-                                    <div key={adj.id} className="p-3.5 space-y-1.5">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            {adj.heroSlug ? (
-                                                <Link
-                                                    href={`/heroes/${adj.heroSlug}`}
-                                                    className="inline-flex items-center gap-1 text-xs font-bold text-white hover:text-role-gold transition-colors"
+                            {bottomTray === "event" ? (
+                                <div>
+                                    <div className="flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 divide-x divide-white/8">
+                                        {MATCH_TIMELINE.map((step, idx) => {
+                                            const active = activeTimeIdx === idx;
+                                            return (
+                                                <button
+                                                    key={step.time}
+                                                    type="button"
+                                                    aria-pressed={active}
+                                                    onClick={() => handleTimelineSelect(idx)}
+                                                    className={cn(
+                                                        "relative min-w-32 sm:min-w-0 px-3 py-2.5 text-left transition-colors shrink-0 sm:shrink",
+                                                        active
+                                                            ? "bg-surface-2 text-white"
+                                                            : "hover:bg-white/4 text-ink-secondary"
+                                                    )}
                                                 >
-                                                    <span>{adj.title}</span>
-                                                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                                </Link>
-                                            ) : (
-                                                <span className="text-xs font-bold text-white">
-                                                    {adj.title}
-                                                </span>
-                                            )}
-                                            <span
-                                                className={cn(
-                                                    "rounded-sm border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase leading-none shrink-0",
-                                                    HONOR_STATUS_STYLE[adj.status] ?? HONOR_STATUS_STYLE["Aturan Umum S43"]
-                                                )}
-                                            >
-                                                {adj.status}
-                                            </span>
-                                        </div>
-                                        <p className="text-[11px] text-ink-secondary leading-relaxed">
-                                            {adj.detail}
-                                        </p>
+                                                    {active && (
+                                                        <span
+                                                            className="absolute inset-x-0 top-0 h-0.5 bg-role-gold"
+                                                            aria-hidden="true"
+                                                        />
+                                                    )}
+                                                    <p className="text-[10px] font-medium text-ink-muted">
+                                                        {step.phase === "Endgame" ? "Late Game" : `${step.phase} Game`}
+                                                    </p>
+                                                    <p
+                                                        className={cn(
+                                                            "mt-0.5 text-sm font-bold font-mono tabular-nums",
+                                                            active ? "text-role-gold" : "text-white"
+                                                        )}
+                                                    >
+                                                        {step.time}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[11px] font-medium text-ink-primary/90 truncate">
+                                                        {step.shortTitle}
+                                                    </p>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
-                                ))}
-                            </div>
-                        </section>
-                    )}
 
-                    {/* Balanced Node Directory (last odd item spans cleanly across 2 cols) */}
-                    <div className="surface-panel overflow-hidden rounded-lg">
-                        <div className="surface-header px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-                            Daftar Titik Peta ({visibleNodes.length})
-                        </div>
-                        <div className="grid grid-cols-1 xs:grid-cols-2 gap-px bg-white/6">
-                            {visibleNodes.map((node) => {
-                                const selected = node.id === activeNode.id;
-                                const visual = getPinVisual(node);
-                                const shortLabel = node.shortLabel ?? node.name;
-                                const patchVer = node.patchTag?.match(/(\d+\.\d+\.\d+)/)?.[1];
-                                return (
-                                    <button
-                                        key={node.id}
-                                        type="button"
-                                        aria-pressed={selected}
-                                        onClick={() => setSelectedId(node.id)}
-                                        className={cn(
-                                            "flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs font-semibold transition-colors min-w-0 xs:last:odd:col-span-2",
-                                            selected
-                                                ? "bg-role-gold/12 text-role-gold"
-                                                : "bg-surface-1 text-ink-secondary hover:bg-white/4 hover:text-white"
-                                        )}
-                                    >
-                                        <span className="flex items-center gap-2 min-w-0">
-                                            <span className={cn("h-2 w-2 rounded-full shrink-0", visual.dotClass)} />
-                                            <span className="leading-tight truncate">{shortLabel}</span>
-                                        </span>
-                                        {node.recommendedClasses && activeMode === "laning" ? (
-                                            <span className="font-mono text-[9px] text-ink-muted shrink-0">
-                                                {node.recommendedClasses.replace("Terbaik untuk ", "")}
-                                            </span>
-                                        ) : patchVer ? (
-                                            <span
-                                                title={node.patchTag}
-                                                className="rounded-sm bg-role-gold/15 px-1.5 py-0.5 font-mono text-[8.5px] font-bold text-role-gold shrink-0"
-                                            >
-                                                {patchVer}
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                );
-                            })}
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-white/8 bg-surface-0 px-4 py-3">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold text-white">
+                                                {activeTimeline.title}
+                                            </p>
+                                            <p className="mt-0.5 text-xs text-ink-secondary leading-relaxed">
+                                                {activeTimeline.detail}
+                                            </p>
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                            {activeTimeline.focusIds.map((id) => {
+                                                const target = MAP_NODES.find((n) => n.id === id);
+                                                if (!target) return null;
+                                                return (
+                                                    <button
+                                                        key={id}
+                                                        type="button"
+                                                        onClick={() => jumpToNode(id)}
+                                                        className="inline-flex items-center gap-1.5 rounded border border-white/10 bg-surface-1 px-2.5 py-1 text-xs font-medium text-ink-primary hover:border-role-gold/50 hover:text-white transition-colors"
+                                                    >
+                                                        <span className="h-4 w-4 shrink-0 flex items-center justify-center rounded-full overflow-hidden">
+                                                            <NodeRealIcon node={target} variant="detail" />
+                                                        </span>
+                                                        <span>{target.shortLabel ?? target.name}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="p-3">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                        {ANNUAL_MAP_CHANGES.map((item) => {
+                                            const active = activeAnnualId === item.id;
+                                            return (
+                                                <button
+                                                    key={item.id}
+                                                    type="button"
+                                                    aria-pressed={active}
+                                                    onClick={() => setActiveAnnualId(item.id)}
+                                                    className={cn(
+                                                        "group relative overflow-hidden rounded-md border-2 text-left transition-all",
+                                                        active
+                                                            ? "border-role-gold"
+                                                            : "border-white/10 hover:border-white/30"
+                                                    )}
+                                                >
+                                                    <div className="relative aspect-1600/1104 w-full overflow-hidden bg-surface-0">
+                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                        <img
+                                                            src={ANNUAL_MAP_IMG_BY_ID[item.id]}
+                                                            alt={item.title}
+                                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                            draggable={false}
+                                                        />
+                                                        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 via-black/55 to-transparent px-2.5 pb-1.5 pt-6 flex items-center gap-1.5">
+                                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                            <img
+                                                                src={ANNUAL_EMBLEM_BY_ID[item.id]}
+                                                                alt=""
+                                                                aria-hidden="true"
+                                                                className="h-4 w-4 shrink-0 rounded-full object-contain"
+                                                            />
+                                                            <p
+                                                                className={cn(
+                                                                    "text-xs font-semibold leading-tight truncate",
+                                                                    active ? "text-role-gold" : "text-white"
+                                                                )}
+                                                            >
+                                                                {item.title}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
+                </div>
+
+                {/* Right Column: Clean Tactical Dossier (Flat Hairlines, 3-Col Stat Table, Internal Tabs) */}
+                <div className="min-w-0 space-y-3 lg:col-span-4 lg:sticky lg:top-4">
+                    <AnimatePresence mode="wait">
+                        {activeAnnual ? (
+                            <motion.article
+                                key={`annual-${activeAnnual.id}`}
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -3 }}
+                                transition={{ duration: 0.14 }}
+                                className="overflow-hidden rounded-lg border border-white/10 bg-surface-1 divide-y divide-white/8"
+                            >
+                                <div className="relative aspect-2/1 w-full overflow-hidden bg-surface-0">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={ANNUAL_BANNER_BY_ID[activeAnnual.id]}
+                                        alt={activeAnnual.title}
+                                        className="h-full w-full object-cover select-none"
+                                        draggable={false}
+                                    />
+                                    <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#0d1016] via-[#0d1016]/70 to-transparent px-4 pb-3 pt-10 flex items-center gap-3">
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-role-gold/50 bg-[#0b1019]/90 p-0.5 overflow-hidden">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img
+                                                src={ANNUAL_EMBLEM_BY_ID[activeAnnual.id]}
+                                                alt=""
+                                                className="h-full w-full object-contain"
+                                            />
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-semibold uppercase tracking-widest text-role-gold">
+                                                Perubahan Map Tahunan
+                                            </p>
+                                            <h2 className="text-lg font-bold text-white leading-tight">
+                                                {activeAnnual.title}
+                                            </h2>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="px-4 py-3.5 space-y-3">
+                                    <p className="text-[12.5px] text-ink-primary/90 leading-relaxed">
+                                        {activeAnnual.summary}
+                                    </p>
+                                    <ul className="space-y-1.5 text-xs text-ink-secondary leading-relaxed list-disc pl-4 marker:text-role-gold/80">
+                                        {activeAnnual.keyFacts.map((fact) => (
+                                            <li key={fact}>{fact}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+
+                                <div className="bg-surface-0/45 px-4 py-3 space-y-1">
+                                    <p className="text-[10px] font-bold uppercase tracking-widest text-role-gold">
+                                        Catatan Taktis
+                                    </p>
+                                    <p className="text-xs text-ink-primary/90 leading-relaxed">
+                                        {activeAnnual.tip}
+                                    </p>
+                                </div>
+                            </motion.article>
+                        ) : (
+                            <motion.article
+                                key={activeNode.id}
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -3 }}
+                                transition={{ duration: 0.14 }}
+                                className="overflow-hidden rounded-lg border border-white/10 bg-surface-1 divide-y divide-white/8"
+                            >
+                                {activeDetailBanner && (
+                                    <div className="relative aspect-2/1 w-full overflow-hidden bg-surface-0">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={activeDetailBanner}
+                                            alt={activeNode.name}
+                                            className="h-full w-full object-cover select-none"
+                                            draggable={false}
+                                        />
+                                        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#0d1016] via-[#0d1016]/72 to-transparent px-4 pb-3 pt-10 flex items-center gap-3">
+                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-role-gold/50 bg-[#0b1019]/90 p-0.5 overflow-hidden">
+                                                <NodeRealIcon node={activeNode} variant="detail" />
+                                            </span>
+                                            <div className="min-w-0">
+                                                <p className="text-[10px] font-semibold uppercase tracking-widest text-role-gold">
+                                                    {getCategoryLabel(activeNode)}
+                                                </p>
+                                                <h2 className="text-lg font-bold text-white leading-tight truncate">
+                                                    {activeNode.name}
+                                                </h2>
+                                                {(activeNode.recommendedClasses || activeNode.alias) && (
+                                                    <p className="text-[11px] text-ink-secondary leading-tight truncate">
+                                                        {activeNode.recommendedClasses ?? activeNode.alias}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Flat 2-Col Timing / Range Strip */}
+                                <div className="grid grid-cols-2 divide-x divide-white/8 bg-surface-0/50">
+                                    <div className="px-4 py-2.5">
+                                        <p className="text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+                                            {activeDetail?.metaPrimaryLabel ?? "Spawn"}
+                                        </p>
+                                        <p className="mt-0.5 text-xs font-semibold text-white font-mono tabular-nums">
+                                            {activeDetail?.metaPrimaryValue ?? activeNode.spawnTime}
+                                        </p>
+                                    </div>
+                                    <div className="px-4 py-2.5">
+                                        <p className="text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+                                            {activeDetail?.metaSecondaryLabel ?? "Respawn"}
+                                        </p>
+                                        <p className="mt-0.5 text-xs font-semibold text-white font-mono tabular-nums">
+                                            {activeDetail?.metaSecondaryValue ?? activeNode.respawnTime}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Internal Dossier Tabs */}
+                                {hasExtraTab && (
+                                    <div
+                                        role="tablist"
+                                        aria-label="Tab detail objek peta"
+                                        className="grid grid-cols-2 bg-surface-0/30"
+                                    >
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={detailTab === "detail"}
+                                            onClick={() => setDetailTab("detail")}
+                                            className={cn(
+                                                "relative py-2.5 text-xs font-semibold transition-colors",
+                                                detailTab === "detail"
+                                                    ? "text-role-gold"
+                                                    : "text-ink-muted hover:text-white"
+                                            )}
+                                        >
+                                            Detail &amp; Stat
+                                            {detailTab === "detail" && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="absolute inset-x-0 bottom-0 h-0.5 bg-role-gold"
+                                                />
+                                            )}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={detailTab === "extra"}
+                                            onClick={() => setDetailTab("extra")}
+                                            className={cn(
+                                                "relative py-2.5 text-xs font-semibold transition-colors border-l border-white/8",
+                                                detailTab === "extra"
+                                                    ? "text-role-gold"
+                                                    : "text-ink-muted hover:text-white"
+                                            )}
+                                        >
+                                            Skill &amp; Kisah
+                                            {detailTab === "extra" && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="absolute inset-x-0 bottom-0 h-0.5 bg-role-gold"
+                                                />
+                                            )}
+                                        </button>
+                                    </div>
+                                )}
+
+                                {detailTab === "detail" || !hasExtraTab ? (
+                                    <div className="divide-y divide-white/8 lg:max-h-120 lg:overflow-y-auto custom-scrollbar">
+                                        {activeDetail?.honorChange && (
+                                            <div className="bg-emerald-500/5 px-4 py-3 space-y-1">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                                                        {activeDetail.honorChange.label}
+                                                    </span>
+                                                    <span className="inline-flex items-center gap-1.5 text-xs font-bold font-mono tabular-nums">
+                                                        <span className="text-ink-muted line-through decoration-white/30">
+                                                            {activeDetail.honorChange.before}
+                                                        </span>
+                                                        <ArrowRight className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                                                        <span className="text-emerald-300">
+                                                            {activeDetail.honorChange.after}
+                                                        </span>
+                                                    </span>
+                                                </div>
+                                                <p className="text-xs text-ink-primary/90 leading-relaxed">
+                                                    {activeDetail.honorChange.description}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {/* 3-Column Official Stat Table */}
+                                        {activeDetail?.stats && activeDetail.stats.length > 0 && (
+                                            <div className="px-4 py-3">
+                                                <table className="w-full border-collapse text-left">
+                                                    <thead>
+                                                        <tr className="border-b border-white/8 text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                                                            <th className="pb-1.5 font-semibold">Atribut</th>
+                                                            <th className="pb-1.5 text-right font-semibold">Awal</th>
+                                                            {hasStatGrowth && (
+                                                                <>
+                                                                    <th className="pb-1.5 text-right font-semibold">+/Mnt</th>
+                                                                    <th className="pb-1.5 text-right font-semibold">Maks</th>
+                                                                </>
+                                                            )}
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-white/6 text-xs">
+                                                        {activeDetail.stats.map((st) => (
+                                                            <tr key={st.key}>
+                                                                <td className="py-1.5 font-medium text-ink-secondary">
+                                                                    {st.label}
+                                                                </td>
+                                                                <td className="py-1.5 text-right font-mono font-semibold text-white tabular-nums">
+                                                                    {st.base}
+                                                                </td>
+                                                                {hasStatGrowth && (
+                                                                    <>
+                                                                        <td className="py-1.5 text-right font-mono text-ink-secondary tabular-nums">
+                                                                            {st.growth && st.growth !== "-" && st.growth !== "0"
+                                                                                ? `+${st.growth}`
+                                                                                : "—"}
+                                                                        </td>
+                                                                        <td className="py-1.5 text-right font-mono text-ink-muted tabular-nums">
+                                                                            {st.max && st.max !== "-" && st.max !== "0"
+                                                                                ? st.max
+                                                                                : "—"}
+                                                                        </td>
+                                                                    </>
+                                                                )}
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+
+                                        {activeDetail?.sections && activeDetail.sections.length > 0 ? (
+                                            activeDetail.sections.map((sec) => (
+                                                <div key={sec.heading} className="px-4 py-3 space-y-1.5">
+                                                    <p
+                                                        className={cn(
+                                                            "text-[10px] font-bold uppercase tracking-widest",
+                                                            sec.kind === "reward"
+                                                                ? "text-role-gold"
+                                                                : "text-ink-muted"
+                                                        )}
+                                                    >
+                                                        {sec.heading}
+                                                    </p>
+                                                    <div className="space-y-1.5">
+                                                        {sec.paragraphs.map((p, idx) => (
+                                                            <FormattedParagraph key={idx} text={p} />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="px-4 py-3 space-y-1">
+                                                <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                                                    Detail
+                                                </p>
+                                                <p className="text-[12.5px] text-ink-primary/90 leading-relaxed">
+                                                    {activeNode.effect}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {activeDetail?.note && (
+                                            <div className="px-4 py-2.5 text-[11px] text-ink-muted leading-relaxed">
+                                                {activeDetail.note}
+                                            </div>
+                                        )}
+
+                                        <div className="bg-surface-0/45 px-4 py-3 space-y-1">
+                                            <p className="text-[10px] font-bold uppercase tracking-widest text-role-gold">
+                                                Catatan Rotasi
+                                            </p>
+                                            <p className="text-xs text-ink-primary/90 leading-relaxed">
+                                                {activeNode.proTip}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="divide-y divide-white/8 lg:max-h-120 lg:overflow-y-auto custom-scrollbar">
+                                        {activeDetail?.skills && activeDetail.skills.length > 0 && (
+                                            <div className="px-4 py-3 space-y-2.5">
+                                                <p className="text-[10px] font-bold uppercase tracking-widest text-role-gold">
+                                                    Efek &amp; Skill Khusus
+                                                </p>
+                                                <div className="space-y-2.5">
+                                                    {activeDetail.skills.map((sk) => (
+                                                        <div key={sk.name} className="space-y-0.5">
+                                                            <p className="text-xs font-semibold text-white">
+                                                                {sk.name}
+                                                            </p>
+                                                            <p className="text-xs text-ink-secondary leading-relaxed">
+                                                                {sk.description}
+                                                            </p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {activeDetail?.lore && (
+                                            <div className="px-4 py-3 space-y-1.5">
+                                                <p className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
+                                                    Arsip Sanctum Island
+                                                </p>
+                                                <p className="text-xs text-ink-secondary leading-relaxed">
+                                                    {activeDetail.lore}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        <div className="bg-surface-0/45 px-4 py-3 space-y-1">
+                                            <p className="text-[10px] font-bold uppercase tracking-widest text-role-gold">
+                                                Catatan Rotasi
+                                            </p>
+                                            <p className="text-xs text-ink-primary/90 leading-relaxed">
+                                                {activeNode.proTip}
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+                            </motion.article>
+                        )}
+                    </AnimatePresence>
+
+                    {activeMode === "honor" && !activeAnnual && (
+                        <section className="overflow-hidden rounded-lg border border-white/10 bg-surface-1 divide-y divide-white/8">
+                            <div className="bg-surface-0/50 px-4 py-2.5">
+                                <h3 className="text-[10px] font-bold uppercase tracking-widest text-ink-secondary">
+                                    Penyesuaian Hero &amp; Ekonomi Honor+
+                                </h3>
+                            </div>
+                            {MYTHICAL_HONOR_ADJUSTMENTS.map((adj) => (
+                                <div key={adj.id} className="px-4 py-3 space-y-1">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        {adj.heroSlug ? (
+                                            <Link
+                                                href={`/heroes/${adj.heroSlug}`}
+                                                className="inline-flex items-center gap-1 text-xs font-semibold text-white hover:text-role-gold transition-colors"
+                                            >
+                                                <span>{adj.title}</span>
+                                                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                            </Link>
+                                        ) : (
+                                            <span className="text-xs font-semibold text-white">
+                                                {adj.title}
+                                            </span>
+                                        )}
+                                        <span className="text-[10px] font-mono text-ink-muted shrink-0">
+                                            {adj.status}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-ink-secondary leading-relaxed">
+                                        {adj.detail}
+                                    </p>
+                                </div>
+                            ))}
+                        </section>
+                    )}
                 </div>
             </div>
 
-            {/* Unified Early / Mid / Late Match Timeline Rail (No Orphan Slot) */}
-            <section className="surface-panel overflow-hidden rounded-lg">
-                <div className="surface-header flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                    <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white">
-                        Timeline Objektif Match (00:20 – 18:00+)
-                    </h2>
-                    <div className="hidden md:flex items-center gap-3 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                        <span>Early · 00:20–05:00</span>
-                        <span className="text-white/20">|</span>
-                        <span>Mid · 08:00</span>
-                        <span className="text-white/20">|</span>
-                        <span>Late · 12:00+</span>
-                    </div>
-                </div>
-
-                {/* Connected Horizontal Timeline Track */}
-                <div className="flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-7 border-b border-white/8 divide-x divide-white/6">
-                    {MATCH_TIMELINE.map((step, idx) => {
-                        const active = activeTimeIdx === idx;
-                        return (
-                            <button
-                                key={step.time}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => handleTimelineSelect(idx)}
-                                className={cn(
-                                    "relative min-w-24 sm:min-w-0 px-3 py-3 text-left transition-colors shrink-0 sm:shrink",
-                                    active
-                                        ? "bg-role-gold/10"
-                                        : "bg-surface-1 hover:bg-white/3"
-                                )}
-                            >
-                                {active && (
-                                    <motion.span
-                                        layoutId="timeline-active-bar"
-                                        transition={{ type: "spring", stiffness: 460, damping: 36 }}
-                                        className="absolute inset-x-0 top-0 h-0.5 bg-role-gold"
-                                        aria-hidden="true"
-                                    />
-                                )}
-                                <div className="flex items-center justify-between gap-1">
-                                    <span
-                                        className={cn(
-                                            "font-mono text-xs xs:text-sm font-extrabold tabular-nums",
-                                            active ? "text-role-gold" : "text-white"
-                                        )}
-                                    >
-                                        {step.time}
-                                    </span>
-                                    {step.major && (
-                                        <span
-                                            className={cn(
-                                                "h-1.5 w-1.5 rounded-full shrink-0",
-                                                active ? "bg-role-gold" : "bg-white/25"
-                                            )}
-                                            aria-hidden="true"
-                                        />
-                                    )}
-                                </div>
-                                <p className="mt-1 font-mono text-[9px] uppercase tracking-wider text-ink-muted">
-                                    {step.phase}
-                                </p>
-                                <p className="mt-0.5 text-[11px] font-semibold text-ink-primary truncate">
-                                    {step.shortTitle}
-                                </p>
-                            </button>
-                        );
-                    })}
-                </div>
-
-                {/* Single Unified Active Milestone Banner */}
-                <AnimatePresence mode="wait">
+            {/* Modal: Penyesuaian Medan Tempur */}
+            <AnimatePresence>
+                {showAdjustments && (
                     <motion.div
-                        key={activeTimeline.time}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -3 }}
-                        transition={{ duration: 0.16 }}
-                        className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-surface-0 p-4"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setShowAdjustments(false)}
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
                     >
-                        <div className="space-y-1 min-w-0 max-w-3xl">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span
-                                    className={cn(
-                                        "rounded-sm border px-2 py-0.5 font-mono text-[10px] font-bold uppercase leading-none",
-                                        activeTimeline.accent
-                                    )}
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.97, y: 8 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.97, y: 6 }}
+                            transition={{ duration: 0.16 }}
+                            onClick={(e) => e.stopPropagation()}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Penyesuaian Medan Tempur"
+                            className="w-full max-w-2xl max-h-[82dvh] flex flex-col overflow-hidden rounded-lg border border-white/14 bg-[#0f1522] shadow-2xl"
+                        >
+                            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
+                                <h2 className="text-base font-bold text-[#f0d084]">
+                                    Penyesuaian Medan Tempur
+                                </h2>
+                                <button
+                                    type="button"
+                                    aria-label="Tutup"
+                                    onClick={() => setShowAdjustments(false)}
+                                    className="rounded p-1 text-ink-secondary hover:bg-white/8 hover:text-white transition-colors"
                                 >
-                                    {activeTimeline.phase} · {activeTimeline.time}
-                                </span>
-                                <h3 className="font-display text-lg font-extrabold uppercase tracking-wide text-white leading-tight">
-                                    {activeTimeline.title}
-                                </h3>
+                                    <X className="h-4 w-4" aria-hidden="true" />
+                                </button>
                             </div>
-                            <p className="text-xs text-ink-secondary leading-relaxed">
-                                {activeTimeline.detail}
-                            </p>
-                        </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                            <span className="font-mono text-[9.5px] uppercase text-ink-muted mr-1">
-                                Titik fokus:
-                            </span>
-                            {activeTimeline.focusIds.map((id) => {
-                                const target = MAP_NODES.find((n) => n.id === id);
-                                if (!target) return null;
-                                return (
-                                    <button
-                                        key={id}
-                                        type="button"
-                                        onClick={() => jumpToNode(id)}
-                                        className="rounded-sm border border-white/12 bg-surface-2 px-2 py-1 font-mono text-[10px] font-semibold text-ink-primary hover:border-role-gold/50 hover:text-role-gold transition-colors"
-                                    >
-                                        {target.shortLabel ?? target.name}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                            <div className="overflow-y-auto custom-scrollbar p-5 space-y-4">
+                                {BATTLEFIELD_ADJUSTMENTS.map((sec) => (
+                                    <div key={sec.id} className="space-y-1">
+                                        <h3 className="text-sm font-bold text-[#f0d084]">
+                                            {sec.heading}
+                                        </h3>
+                                        {sec.body.map((line, i) => (
+                                            <p
+                                                key={i}
+                                                className="text-xs sm:text-[13px] text-ink-primary/90 leading-relaxed"
+                                            >
+                                                {line}
+                                            </p>
+                                        ))}
+                                    </div>
+                                ))}
+                            </div>
+                        </motion.div>
                     </motion.div>
-                </AnimatePresence>
-            </section>
+                )}
+            </AnimatePresence>
         </div>
     );
 }

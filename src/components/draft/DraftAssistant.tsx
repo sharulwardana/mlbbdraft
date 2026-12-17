@@ -264,7 +264,7 @@ export function DraftAssistant() {
                                 <button
                                     type="button"
                                     onClick={loadPresetScenario}
-                                    className="rounded border border-role-mid/40 bg-role-mid/10 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-role-mid transition hover:bg-role-mid/20"
+                                    className="rounded border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-role-mid transition hover:bg-white/[0.04]"
                                 >
                                     Simulasi {SYNC_INFO.patchVersion}
                                 </button>
@@ -820,7 +820,7 @@ export function DraftAssistant() {
                                     {matchupAnalysis.warnings.map((w) => (
                                         <span
                                             key={w}
-                                            className="rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200"
+                                            className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-amber-200"
                                         >
                                             {w}
                                         </span>
@@ -1146,7 +1146,7 @@ export function DraftAssistant() {
                                                                 <Tooltip key={res.slug}>
                                                                     <TooltipTrigger
                                                                         type="button"
-                                                                        className="inline-flex items-center gap-1.5 rounded border border-white/10 bg-surface-0 px-1.5 py-1 text-left transition-colors hover:border-amber-400/45 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400"
+                                                                        className="inline-flex items-center gap-1.5 rounded border border-white/10 bg-surface-0 px-1.5 py-1 text-left transition-colors hover:border-white/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400"
                                                                     >
                                                                         <ItemIcon
                                                                             name={item.name}

@@ -11,7 +11,7 @@ const STATUS_STYLE: Record<PatchStatus, { label: string; cls: string }> = {
     },
     Buff: {
         label: "BUFF",
-        cls: "border-emerald-400/50 bg-[#071410]/92 text-emerald-300",
+        cls: "border-white/10 bg-[#071410]/92 text-emerald-300",
     },
     Nerf: {
         label: "NERF",
@@ -23,7 +23,7 @@ const STATUS_STYLE: Record<PatchStatus, { label: string; cls: string }> = {
     },
     New: {
         label: "NEW",
-        cls: "border-sky-400/50 bg-[#09121a]/92 text-sky-200",
+        cls: "border-white/10 bg-[#09121a]/92 text-sky-200",
     },
 };
 

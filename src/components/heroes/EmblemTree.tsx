@@ -33,7 +33,7 @@ export function EmblemTree({ emblem }: { emblem: HeroEmblemSetup }) {
                 <div className="surface-inset rounded-md p-3 space-y-2.5">
                     <div className="flex items-center gap-3">
                         {matchedSet?.image && (
-                            <span className="flex h-11 w-11 items-center justify-center rounded-md border border-role-jungle/35 bg-surface-1 p-1 shrink-0">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-md border border-white/10 bg-surface-1 p-1 shrink-0">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src={matchedSet.image}

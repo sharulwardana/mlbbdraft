@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -14,26 +14,20 @@ const inter = Inter({
   display: "swap",
 });
 
-const barlowCondensed = Barlow_Condensed({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-barlow",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-jakarta",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   applicationName: "MLBBDRAFT",
   title: {
-    default: `MLBBDRAFT — MLBB Patch ${SYNC_INFO.patchVersion} Meta Tracker, Draft 5v5 & Build Database`,
-    template: "%s — MLBBDRAFT",
+    default: `MLBBDRAFT ? MLBB Patch ${SYNC_INFO.patchVersion} Meta Tracker, Draft 5v5 & Build Database`,
+    template: "%s ? MLBBDRAFT",
   },
-  description: `Database statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list lintas rank, simulasi draft counter 5v5, build item & emblem, serta peta taktis Sanctum Island.`,
+  description: `Database statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list lintas rank, simulasi draft counter 5v5, build item & emblem, serta peta Sanctum Island.`,
   keywords: [
     "Mobile Legends",
     "MLBB",
@@ -48,12 +42,12 @@ export const metadata: Metadata = {
     type: "website",
     locale: "id_ID",
     siteName: "MLBBDRAFT",
-    title: `MLBBDRAFT — MLBB Patch ${SYNC_INFO.patchVersion} Meta Tracker & Draft 5v5`,
-    description: `Statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list lintas rank, simulasi draft counter 5v5, build item, emblem, dan peta taktis.`,
+    title: `MLBBDRAFT ? MLBB Patch ${SYNC_INFO.patchVersion} Meta Tracker & Draft 5v5`,
+    description: `Statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list lintas rank, simulasi draft counter 5v5, build item, emblem, dan peta Sanctum Island.`,
   },
   twitter: {
     card: "summary",
-    title: `MLBBDRAFT — MLBB Patch ${SYNC_INFO.patchVersion} Meta & Draft 5v5`,
+    title: `MLBBDRAFT ? MLBB Patch ${SYNC_INFO.patchVersion} Meta & Draft 5v5`,
     description: `Statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list, dan kalkulator draft counter 5v5.`,
   },
 };
@@ -62,7 +56,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#090a0d",
+  themeColor: "#090b10",
 };
 
 export default function RootLayout({
@@ -74,12 +68,12 @@ export default function RootLayout({
     <html
       lang="id"
       data-scroll-behavior="smooth"
-      className={`dark ${inter.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${inter.variable} ${plusJakarta.variable}`}
     >
       <body className="min-h-dvh bg-background text-foreground font-sans selection:bg-role-gold/30 selection:text-white flex flex-col">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-60 focus:rounded-md focus:bg-role-gold focus:px-3 focus:py-2 focus:text-xs focus:font-bold focus:text-[#090a0d]"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-60 focus:rounded-md focus:bg-role-gold focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#090b10]"
         >
           Lewati ke konten utama
         </a>

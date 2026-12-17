@@ -143,7 +143,7 @@ export function ItemEncyclopedia({
                                 className={cn(
                                     "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition shrink-0",
                                     showRules
-                                        ? "border-role-mid bg-role-mid/12 text-role-mid"
+                                        ? "border-role-mid bg-white/[0.04] text-role-mid"
                                         : "border-white/10 bg-surface-0 text-ink-secondary hover:border-white/25 hover:text-white"
                                 )}
                             >
