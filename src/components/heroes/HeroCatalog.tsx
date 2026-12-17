@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Flame, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { HEROES, SYNC_INFO, TIER_ORDER } from "@/data/heroes";
 import { HERO_PORTRAITS } from "@/data/hero-portraits";
 import { ROLE_LIST, ROLE_META } from "@/data/emblems";
@@ -85,7 +85,7 @@ function RosterCard({ hero }: { hero: Hero }) {
                     </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-1 border-t border-white/[0.06] pt-1.5">
+                <div className="flex items-center justify-between gap-1 border-t border-white/6 pt-1.5">
                     <span
                         className={cn(
                             "inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide",
@@ -197,7 +197,7 @@ export function HeroCatalog() {
                                         : "border-white/10 bg-surface-0 text-ink-muted hover:text-white"
                                 )}
                             >
-                                <Flame className="h-3 w-3" />
+                                <span className={cn("h-1.5 w-1.5 rounded-full", onlyPatch ? "bg-role-gold" : "bg-ink-muted/60")} aria-hidden="true" />
                                 <span>{SYNC_INFO.patchVersion}</span>
                             </button>
 

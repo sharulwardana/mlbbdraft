@@ -79,8 +79,8 @@ function CounterColumn({
 }) {
     const headerCls =
         tone === "positive"
-            ? "border-b border-white/8 bg-positive/[0.08] text-emerald-300"
-            : "border-b border-white/8 bg-enemy/[0.08] text-rose-300";
+            ? "border-b border-white/8 bg-positive/8 text-emerald-300"
+            : "border-b border-white/8 bg-enemy/8 text-rose-300";
 
     return (
         <div className="min-w-0">

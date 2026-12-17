@@ -264,7 +264,7 @@ export function DraftAssistant() {
                                 <button
                                     type="button"
                                     onClick={loadPresetScenario}
-                                    className="rounded border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-role-mid transition hover:bg-white/[0.04]"
+                                    className="rounded border border-white/10 bg-white/4 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-role-mid transition hover:bg-white/4"
                                 >
                                     Simulasi {SYNC_INFO.patchVersion}
                                 </button>
@@ -560,7 +560,7 @@ export function DraftAssistant() {
 
                             {/* Threat Warnings + Single Deduplicated Suppress Alert */}
                             {(threat.warnings.length > 0 || suppressEnemies.length > 0) && (
-                                <div className="rounded-r-md border-l-2 border-enemy bg-enemy/8 px-3 py-2 space-y-1">
+                                <div className="rounded-md border border-enemy/30 bg-enemy/8 px-3 py-2.5 space-y-1">
                                     <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-enemy">
                                         <AlertTriangle className="h-3 w-3 shrink-0" />
                                         <span>Analisis Ancaman Lawan</span>
@@ -584,7 +584,7 @@ export function DraftAssistant() {
                             )}
 
                             {/* Picker Toolbar */}
-                            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-stretch xl:items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
+                            <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-stretch xl:items-center justify-between gap-2 border-t border-white/7 pt-3">
                                 <div className="relative flex-1 min-w-0">
                                     <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
                                     <label htmlFor="draft-picker-search" className="sr-only">
@@ -820,7 +820,7 @@ export function DraftAssistant() {
                                     {matchupAnalysis.warnings.map((w) => (
                                         <span
                                             key={w}
-                                            className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-amber-200"
+                                            className="rounded border border-white/10 bg-white/4 px-2 py-0.5 text-[10px] text-amber-200"
                                         >
                                             {w}
                                         </span>
@@ -952,7 +952,7 @@ export function DraftAssistant() {
                                         </div>
 
                                         <div className="p-3 space-y-2.5">
-                                            <p className="border-l-2 border-white/20 pl-2.5 text-[11px] text-ink-primary leading-snug">
+                                            <p className="text-[11.5px] text-ink-primary/90 leading-relaxed">
                                                 {rec.draftTip}
                                             </p>
 
@@ -982,7 +982,7 @@ export function DraftAssistant() {
                                             </div>
 
                                             {/* Build Strip (3x2 on narrow/sidebar, 6x1 only where wide enough!) */}
-                                            <div className="space-y-2 border-t border-white/[0.07] pt-2.5">
+                                            <div className="space-y-2 border-t border-white/7 pt-2.5">
                                                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                                                     <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-mid">
                                                         {enemyHeroes.length > 0
@@ -1035,7 +1035,7 @@ export function DraftAssistant() {
                                                                     className={cn(
                                                                         "group relative flex flex-col items-center gap-1 rounded border p-1.5 text-center min-w-0 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-role-gold",
                                                                         swapReason
-                                                                            ? "border-positive/55 bg-positive/[0.07] hover:border-positive"
+                                                                            ? "border-positive/55 bg-positive/7 hover:border-positive"
                                                                             : "border-white/8 bg-surface-0 hover:border-white/25"
                                                                     )}
                                                                 >

@@ -8,8 +8,7 @@ import {
     ArrowUp,
     ArrowUpRight,
     Ban,
-    Compass,
-    Flame,
+    Compass,
     Search,
     ShieldAlert,
     Swords,
@@ -279,7 +278,7 @@ export function MetaLeaderboard() {
                                 )}
                                 title={`Filter hero yang disesuaikan di Patch ${SYNC_INFO.patchVersion}`}
                             >
-                                <Flame className="h-3 w-3" />
+                                <span className={cn("h-1.5 w-1.5 rounded-full", onlyPatch ? "bg-role-gold" : "bg-ink-muted/60")} aria-hidden="true" />
                                 <span>{SYNC_INFO.patchVersion}</span>
                             </button>
 
@@ -553,7 +552,7 @@ export function MetaLeaderboard() {
                                     key={role.id}
                                     type="button"
                                     onClick={() => launchDraftWithRole(role.id)}
-                                    className="group flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-white/[0.035]"
+                                    className="group flex w-full items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-white/4"
                                 >
                                     <span className="flex items-center gap-2.5 min-w-0">
                                         <LaneIcon
@@ -590,7 +589,7 @@ export function MetaLeaderboard() {
                                 <Link
                                     key={hero.slug}
                                     href={`/heroes/${hero.slug}`}
-                                    className="group flex items-center gap-2.5 px-3 py-2 transition-colors hover:bg-white/[0.035]"
+                                    className="group flex items-center gap-2.5 px-3 py-2 transition-colors hover:bg-white/4"
                                 >
                                     <span className="w-4 font-mono text-[11px] text-ink-muted tabular-nums shrink-0 text-center">
                                         {idx + 1}

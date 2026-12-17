@@ -15,17 +15,17 @@ const SLOT_STYLE: Record<
     },
     "Skill 1": {
         short: "S1",
-        badge: "bg-white/[0.04] text-role-mid border-white/10",
+        badge: "bg-white/4 text-role-mid border-white/10",
         border: "border-white/10",
     },
     "Skill 2": {
         short: "S2",
-        badge: "bg-white/[0.04] text-role-jungle border-white/10",
+        badge: "bg-white/4 text-role-jungle border-white/10",
         border: "border-white/10",
     },
     "Skill 3": {
         short: "S3",
-        badge: "bg-white/[0.04] text-cyan-300 border-white/10",
+        badge: "bg-white/4 text-cyan-300 border-white/10",
         border: "border-white/10",
     },
     Ultimate: {
@@ -143,7 +143,7 @@ export function SkillCard({
                     return (
                         <article
                             key={`${skill.slot}-${skill.name}-${idx}`}
-                            className="flex items-start gap-3.5 p-3.5 sm:p-4 transition-colors hover:bg-white/[0.02]"
+                            className="flex items-start gap-3.5 p-3.5 sm:p-4 transition-colors hover:bg-white/2"
                         >
                             <SkillIconBox skill={skill} />
 
@@ -175,7 +175,7 @@ export function SkillCard({
                                 </p>
 
                                 {skill.tip && (
-                                    <p className="rounded-r-sm border-l-2 border-role-gold bg-role-gold/[0.06] px-3 py-1.5 text-[11px] text-ink-primary leading-relaxed">
+                                    <p className="border-t border-white/8 pt-2 text-[11.5px] text-ink-primary/90 leading-relaxed">
                                         <span className="font-bold uppercase tracking-wide text-role-gold mr-1.5">
                                             Tip:
                                         </span>

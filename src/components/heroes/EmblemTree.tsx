@@ -183,7 +183,7 @@ export function EmblemTree({ emblem }: { emblem: HeroEmblemSetup }) {
                 </div>
 
                 {emblem.note && (
-                    <p className="rounded-r-sm border-l-2 border-role-jungle/65 bg-role-jungle/[0.07] px-3 py-2 text-[11px] text-ink-secondary leading-relaxed">
+                    <p className="rounded-md border border-white/8 bg-surface-0/70 px-3 py-2 text-[11.5px] text-ink-secondary leading-relaxed">
                         {emblem.note}
                     </p>
                 )}

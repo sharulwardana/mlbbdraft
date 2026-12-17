@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Flame, LayoutGrid, Search, Table2, X } from "lucide-react";
+import { LayoutGrid, Search, Table2, X } from "lucide-react";
 import {
     HEROES,
     HERO_MAP,
@@ -296,7 +296,7 @@ export function TierBoard() {
                                     : "border-white/10 bg-surface-0 text-ink-muted hover:text-white"
                             )}
                         >
-                            <Flame className="h-3 w-3" />
+                            <span className={cn("h-1.5 w-1.5 rounded-full", onlyPatch ? "bg-role-gold" : "bg-ink-muted/60")} aria-hidden="true" />
                             <span>{SYNC_INFO.patchVersion}</span>
                         </button>
 

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -21,11 +21,18 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   applicationName: "MLBBDRAFT",
   title: {
-    default: `MLBBDRAFT ? MLBB Patch ${SYNC_INFO.patchVersion} Meta Tracker, Draft 5v5 & Build Database`,
-    template: "%s ? MLBBDRAFT",
+    default: `MLBBDRAFT — MLBB Patch ${SYNC_INFO.patchVersion} Meta Tracker, Draft 5v5 & Build Database`,
+    template: "%s — MLBBDRAFT",
   },
   description: `Database statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list lintas rank, simulasi draft counter 5v5, build item & emblem, serta peta Sanctum Island.`,
   keywords: [
@@ -42,12 +49,12 @@ export const metadata: Metadata = {
     type: "website",
     locale: "id_ID",
     siteName: "MLBBDRAFT",
-    title: `MLBBDRAFT ? MLBB Patch ${SYNC_INFO.patchVersion} Meta Tracker & Draft 5v5`,
+    title: `MLBBDRAFT — MLBB Patch ${SYNC_INFO.patchVersion} Meta Tracker & Draft 5v5`,
     description: `Statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list lintas rank, simulasi draft counter 5v5, build item, emblem, dan peta Sanctum Island.`,
   },
   twitter: {
     card: "summary",
-    title: `MLBBDRAFT ? MLBB Patch ${SYNC_INFO.patchVersion} Meta & Draft 5v5`,
+    title: `MLBBDRAFT — MLBB Patch ${SYNC_INFO.patchVersion} Meta & Draft 5v5`,
     description: `Statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list, dan kalkulator draft counter 5v5.`,
   },
 };
@@ -68,7 +75,7 @@ export default function RootLayout({
     <html
       lang="id"
       data-scroll-behavior="smooth"
-      className={`dark ${inter.variable} ${plusJakarta.variable}`}
+      className={`dark ${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-dvh bg-background text-foreground font-sans selection:bg-role-gold/30 selection:text-white flex flex-col">
         <a

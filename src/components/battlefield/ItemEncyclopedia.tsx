@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, Flame, Footprints, Search, Shield, Swords, Wand2, X } from "lucide-react";
+import { BookOpen, Footprints, Orbit, Search, Shield, Swords, X } from "lucide-react";
 import {
     ITEMS,
     ITEM_BLESSINGS,
@@ -17,7 +17,7 @@ const CAT_META: Record<
     { label: string; icon: typeof Swords; color: string }
 > = {
     attack: { label: "Physical", icon: Swords, color: "text-role-exp" },
-    magic: { label: "Magic", icon: Wand2, color: "text-role-mid" },
+    magic: { label: "Magic", icon: Orbit, color: "text-role-mid" },
     defense: { label: "Defense", icon: Shield, color: "text-emerald-400" },
     movement: { label: "Movement (720G)", icon: Footprints, color: "text-role-roam" },
 };
@@ -133,7 +133,7 @@ export function ItemEncyclopedia({
                                         : "border-white/10 bg-surface-0 text-ink-muted hover:text-white"
                                 )}
                             >
-                                <Flame className="h-3 w-3" />
+                                <span className={cn("h-1.5 w-1.5 rounded-full", onlyPatch2223 ? "bg-role-gold" : "bg-ink-muted/60")} aria-hidden="true" />
                                 <span>Diubah</span>
                             </button>
 
@@ -143,7 +143,7 @@ export function ItemEncyclopedia({
                                 className={cn(
                                     "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition shrink-0",
                                     showRules
-                                        ? "border-role-mid bg-white/[0.04] text-role-mid"
+                                        ? "border-role-mid bg-white/4 text-role-mid"
                                         : "border-white/10 bg-surface-0 text-ink-secondary hover:border-white/25 hover:text-white"
                                 )}
                             >

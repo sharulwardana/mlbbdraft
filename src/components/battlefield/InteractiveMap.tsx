@@ -223,7 +223,6 @@ export function InteractiveMap() {
     const [bottomTray, setBottomTray] = useState<BottomTrayKey>("event");
     const [activeTimeIdx, setActiveTimeIdx] = useState<number>(0);
     const [activeAnnualId, setActiveAnnualId] = useState<AnnualMapEffect["id"] | null>(null);
-    const [showEnemyMirrors, setShowEnemyMirrors] = useState<boolean>(true);
     const [showAdjustments, setShowAdjustments] = useState<boolean>(false);
     const [detailTab, setDetailTab] = useState<DossierTabKey>("detail");
 
@@ -403,26 +402,6 @@ export function InteractiveMap() {
                                 );
                             })}
                         </div>
-
-                        <button
-                            type="button"
-                            aria-pressed={showEnemyMirrors}
-                            onClick={() => setShowEnemyMirrors((v) => !v)}
-                            className={cn(
-                                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors",
-                                showEnemyMirrors
-                                    ? "border-white/18 bg-surface-2 text-ink-primary"
-                                    : "border-white/8 bg-surface-1 text-ink-muted hover:text-white"
-                            )}
-                        >
-                            <span
-                                className={cn(
-                                    "h-1.5 w-1.5 rounded-full",
-                                    showEnemyMirrors ? "bg-enemy" : "bg-ink-muted/50"
-                                )}
-                            />
-                            <span>Sisi Lawan</span>
-                        </button>
                     </div>
                 )}
             </div>
@@ -450,21 +429,6 @@ export function InteractiveMap() {
                                     draggable={false}
                                 />
                             </AnimatePresence>
-
-                            {showPins &&
-                                activeMode === "creep" &&
-                                showEnemyMirrors &&
-                                visibleNodes.map((node) =>
-                                    node.mirror ? (
-                                        <span
-                                            key={`${node.id}-mirror`}
-                                            style={{ left: `${node.mirror.x}%`, top: `${node.mirror.y}%` }}
-                                            title={node.mirror.label}
-                                            aria-hidden="true"
-                                            className="pointer-events-none sm:pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full border border-enemy/90 bg-[#1b0c12]/90"
-                                        />
-                                    ) : null
-                                )}
 
                             {showPins &&
                                 visibleNodes.map((node) => {
