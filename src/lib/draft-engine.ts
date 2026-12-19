@@ -462,7 +462,7 @@ export function recommendDraftPicks(
             }
         }
 
-        // 7. Battle Spell Dinamis (sinkron dengan Buff Sprint 75 detik sejak 2.2.23)
+        // 7. Battle Spell Dinamis (Patch 2.2.38: Sprint CD 75 dtk & Retribution 1000+200/mnt)
         let recommendedSpell = candidate.emblem.battleSpells[0] ?? "Flicker";
         let spellReason = BATTLE_SPELLS[recommendedSpell]?.usage ?? "Pilihan spell paling konsisten sesuai kit dasar hero.";
 
@@ -481,7 +481,7 @@ export function recommendDraftPicks(
             (threat.highMobilityCount >= 2 || threat.diveCount >= 2)
         ) {
             recommendedSpell = "Sprint";
-            spellReason = "CD 75 dtk (buff sejak 2.2.23): kebal slow & kiting aman dari kejaran musuh.";
+            spellReason = "CD 75 dtk: kebal slow & kiting aman dari kejaran musuh.";
         } else if (
             threat.physicalCount >= 3 &&
             candidate.emblem.battleSpells.includes("Vengeance")
@@ -491,7 +491,7 @@ export function recommendDraftPicks(
                 "Musuh dominan Physical — Vengeance membalikkan burst saat duel.";
         }
 
-        // 8. Item Situasional Dinamis (sinkron Patch 2.2.23 + proteksi Mage/Tank/True Damage)
+        // 8. Item Situasional Dinamis (Patch 2.2.38 + proteksi Mage/Tank/True Damage)
         const situationalItems: { itemSlug: string; reason: string }[] = [];
         const candIsMagic = candidate.damageType === "magic" || candidate.classes.includes("Mage");
         const candIsPureTank =
@@ -1078,10 +1078,10 @@ export function generateCounterBuildForDraft(
             spell: "Retribution",
             reason:
                 highMobilityCount >= 2
-                    ? "Wajib Jungler — pakai Ice Retribution untuk mencuri Move SPD musuh lincah."
+                    ? "Wajib Jungler (1.000 + 200/mnt) — pakai Ice Retribution untuk mencuri Move SPD musuh lincah."
                     : tankyCount >= 2
-                        ? "Wajib Jungler — pakai Bloody Retribution untuk sustain & kontes Healing Turtle."
-                        : "Wajib Jungler — pakai Flame Retribution untuk unggul duel burst.",
+                        ? "Wajib Jungler (1.000 + 200/mnt) — pakai Bloody Retribution untuk sustain & kontes objektif."
+                        : "Wajib Jungler (1.000 + 200/mnt) — pakai Flame Retribution untuk unggul duel burst.",
         };
     } else if (heavyCcCount >= 2 && isCarry && !myHero.tags.includes("cc-immune")) {
         battleSpell = {
@@ -1095,7 +1095,7 @@ export function generateCounterBuildForDraft(
     ) {
         battleSpell = {
             spell: "Sprint",
-            reason: "CD 75 dtk (buff sejak 2.2.23): Kebal slow & efektif untuk kiting hero pengejar.",
+            reason: "CD 75 dtk: kebal slow & efektif untuk kiting hero pengejar.",
         };
     } else if (
         isFrontliner &&
@@ -1137,7 +1137,7 @@ export function generateCounterBuildForDraft(
     if (role === "exp" && myHero.emblem.talents.includes("Concussive Blast")) {
         emblemTweaks.push(
             dynTalents[2] === "Brave Smite"
-                ? "Concussive Blast (nerf -50% minion sejak 2.2.23) otomatis diganti ke Brave Smite untuk sustain EXP Lane."
+                ? "Concussive Blast (-50% damage ke minion) otomatis diganti ke Brave Smite untuk sustain EXP Lane."
                 : "Concussive Blast di-nerf -50% damage ke minion; pertimbangkan Brave Smite untuk sustain duel EXP Lane."
         );
     }
@@ -1155,7 +1155,7 @@ export function generateCounterBuildForDraft(
         emblemTweaks.push(myHero.emblem.note);
     }
 
-    // 11. Pilih 2 Item Cadangan / Freestyle Late-Game (sadar Magic vs Physical & Patch 2.2.23)
+    // 11. Pilih 2 Item Cadangan / Freestyle Late-Game (sadar Magic vs Physical & Patch 2.2.38)
     const finalSix = items.slice(0, 6);
     const reserveItems: { slug: string; tag: string; reason: string }[] = [];
     const addReserve = (slug: string, tag: string, reason: string) => {

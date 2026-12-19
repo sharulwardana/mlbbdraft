@@ -861,7 +861,7 @@ export const ITEM_BLESSINGS: ItemBlessing[] = [
         type: "jungle",
         image: "/images/items/flame-retribution.png",
         effect:
-            "Aktif Unik: Damage Retribution ke Creep dan Minion meningkat menjadi 150%. Saat digunakan ke hero lawan, menghasilkan 100 True Damage dan mencuri 71-120 Physical Attack & Magic Power (berskala dengan level) selama 3 detik. Terbuka setelah total 5 kill/assist Creep atau Hero.",
+            "Aktif Unik (Patch 2.2.38): Retribution ke Creep/Objektif berskala 1.000 + 200 × menit match. Saat digunakan ke hero lawan, menghasilkan 100 True Damage dan mencuri 71–120 Physical Attack & Magic Power selama 3 detik. Pasif Blessing memberi +2 Adaptive Attack atau +25 Max HP per kill/assist (maks. 40 stack).",
     },
     {
         slug: "ice-retribution",
@@ -869,7 +869,7 @@ export const ITEM_BLESSINGS: ItemBlessing[] = [
         type: "jungle",
         image: "/images/items/ice-retribution.png",
         effect:
-            "Aktif Unik: Damage Retribution ke Creep dan Minion meningkat menjadi 150%. Saat digunakan ke hero lawan, menghasilkan 100 True Damage dan mencuri 52-80 Movement Speed (berskala dengan level) selama 3 detik. Terbuka setelah total 5 kill/assist Creep atau Hero.",
+            "Aktif Unik (Patch 2.2.38): Retribution ke Creep/Objektif berskala 1.000 + 200 × menit match. Saat digunakan ke hero lawan, menghasilkan 100 True Damage dan mencuri 52–80 Movement Speed selama 3 detik. Pasif Blessing memberi +2 Adaptive Attack atau +25 Max HP per kill/assist (maks. 40 stack).",
     },
     {
         slug: "bloody-retribution",
@@ -877,7 +877,7 @@ export const ITEM_BLESSINGS: ItemBlessing[] = [
         type: "jungle",
         image: "/images/items/bloody-retribution.png",
         effect:
-            "Aktif Unik: Damage Retribution ke Creep dan Minion meningkat menjadi 150%. Saat digunakan ke hero lawan, menghasilkan 100 True Damage dan mencuri HP sebesar 300 (+24% Extra HP pengguna) selama 3 detik. Terbuka setelah total 5 kill/assist Creep atau Hero.",
+            "Aktif Unik (Patch 2.2.38): Retribution ke Creep/Objektif berskala 1.000 + 200 × menit match. Saat digunakan ke hero lawan, menghasilkan 100 True Damage dan mencuri HP sebesar 300 (+24% Extra HP pengguna) selama 3 detik. Pasif Blessing memberi +2 Adaptive Attack atau +25 Max HP per kill/assist (maks. 40 stack).",
     },
 ];
 

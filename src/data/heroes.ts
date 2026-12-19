@@ -1871,78 +1871,10 @@ export function computeTierFromLiveStats(
 
 function applyPatch2223SkillFixes(slug: string, skills: HeroSkill[]): HeroSkill[] {
     return skills.map((sk) => {
-        if (slug === "franco") {
-            if (sk.slot === "Passive") {
-                return {
-                    ...sk,
-                    usage: sk.usage.replace(
-                        /memulihkan 1% Max HP/i,
-                        "memulihkan 2% Max HP (Hotfix 2 Des)"
-                    ),
-                    tip: "Regen pasif di luar kombat kini digandakan ke 2% Max HP/detik — manfaatkan untuk rotasi aktif antar lane.",
-                };
-            }
-            if (sk.slot === "Skill 1") {
-                return {
-                    ...sk,
-                    cooldown: "CD: 14–10 · Mana Cost: 95–145 (Buff 2 Des)",
-                };
-            }
-        }
-        if (slug === "mathilda" && sk.slot === "Skill 1") {
+        if (slug === "popol-kupa" && sk.slot === "Ultimate" && /Popol's Surprise/i.test(sk.name)) {
             return {
                 ...sk,
-                cooldown: "CD: 7.5 · Mana Cost: 50 (Buff 2 Des)",
-                usage: sk.usage
-                    .replace(/275/g, "365")
-                    .replace(/40%/g, "30%"),
-                tip: "Hotfix 2 Des (2.2.23a): Base Damage Soul Bloom naik 275–500 → 365–665 dengan Decay Ratio turun 40% → 30%.",
-            };
-        }
-        if (slug === "popol-kupa") {
-            if (sk.slot === "Skill 1") {
-                return {
-                    ...sk,
-                    usage: sk.usage
-                        .replace(/memberikan 80 \(/i, "memberikan 150 (")
-                        .replace(/40 \(/i, "100 ("),
-                    tip: "Hotfix 2 Des (2.2.23a): Bonus Attack Speed dihapus, diganti kenaikan Base Damage Spear (150–210) & Bite (100–160).",
-                };
-            }
-            if (sk.slot === "Skill 2") {
-                return {
-                    ...sk,
-                    usage: sk.usage.replace(/sebesar 240 \(/i, "sebesar 350 ("),
-                    tip: "Hotfix 2 Des (2.2.23a): Base Shield naik menjadi 350 flat di semua level & efek slow saat Kupa kembali dihapus.",
-                };
-            }
-            if (sk.slot === "Ultimate" && /Popol's Surprise/i.test(sk.name)) {
-                return {
-                    ...sk,
-                    tip: "Catatan Revamp: Popol's Surprise adalah Skill 3 (trap, maks 4 aktif); Ultimate aslinya adalah We Are Angry! (mode Alpha Wolf 9 detik).",
-                };
-            }
-        }
-        if (slug === "aldous" && sk.slot === "Skill 2") {
-            return {
-                ...sk,
-                cooldown: "CD: 8 (Semua Level) · Mana Cost: 80",
-                usage: sk.usage.replace(
-                    /30% Pengurangan Damage/i,
-                    "30%–55% Pengurangan Damage (Buff 2.2.23)"
-                ),
-            };
-        }
-        if (slug === "joy" && sk.slot === "Skill 2") {
-            return {
-                ...sk,
-                cooldown: "CD: 7 (Semua Level · Buff 2 Des)",
-            };
-        }
-        if (slug === "freya" && sk.slot === "Skill 2") {
-            return {
-                ...sk,
-                cooldown: "CD: 9–7 (0.4s jeda kombo) · 70% DMG ke Creep (Buff 2 Des)",
+                tip: "Catatan Revamp: Popol's Surprise adalah Skill 3 (trap, maks 4 aktif); Ultimate aslinya adalah We Are Angry! (mode Alpha Wolf 9 detik).",
             };
         }
         return sk;
