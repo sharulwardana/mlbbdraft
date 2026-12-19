@@ -24,8 +24,12 @@ import {
     analyzeEnemyComposition,
     CounterBuildRecommendation,
     analyzeDraftMatchup,
+    evaluateLaneMatchup1v1,
     generateCounterBuildForDraft,
     hasUnpurifiableCc,
+    inferEnemyLaneAssignments,
+    LaneMatchup1v1,
+    LaneVerdict,
     recommendDraftPicks,
 } from "@/lib/draft-engine";
 import { useDraftStore } from "@/store/useDraftStore";
@@ -88,6 +92,12 @@ const RATING_COLOR: Record<DraftRecommendation["matchRating"], string> = {
     Berisiko: "text-enemy",
 };
 
+const LANE_VERDICT_STYLE: Record<LaneVerdict, string> = {
+    "Unggul Lane": "border-positive/35 bg-positive/10 text-positive",
+    Seimbang: "border-white/12 bg-white/4 text-ink-secondary",
+    "Kalah Lane": "border-enemy/35 bg-enemy/10 text-enemy",
+};
+
 export function DraftAssistant() {
     const {
         selectedRole,
@@ -128,6 +138,9 @@ export function DraftAssistant() {
     const [pickerRole, setPickerRole] = useState<LaneRole | "all">("all");
     const [showAllRecs, setShowAllRecs] = useState(false);
     const [expandedBuilds, setExpandedBuilds] = useState<Record<string, boolean>>({});
+    const [enemyLaneOverrides, setEnemyLaneOverrides] = useState<
+        Partial<Record<string, LaneRole>>
+    >({});
 
     const threat = useMemo(
         () => analyzeEnemyComposition(enemySlugs),
@@ -156,6 +169,51 @@ export function DraftAssistant() {
         [enemyHeroes]
     );
 
+    const activeEnemyLaneOverrides = useMemo(() => {
+        const next: Partial<Record<string, LaneRole>> = {};
+        for (const slug of enemySlugs) {
+            if (enemyLaneOverrides[slug]) {
+                next[slug] = enemyLaneOverrides[slug];
+            }
+        }
+        return next;
+    }, [enemySlugs, enemyLaneOverrides]);
+
+    const enemyLaneMap = useMemo(
+        () => inferEnemyLaneAssignments(enemySlugs, activeEnemyLaneOverrides),
+        [enemySlugs, activeEnemyLaneOverrides]
+    );
+
+    const directLaneAssignment = enemyLaneMap.byRole[selectedRole] ?? null;
+    const hasManualLaneOverrides = Object.keys(activeEnemyLaneOverrides).length > 0;
+
+    const setEnemyLane = (slug: string, nextRole: LaneRole) => {
+        setEnemyLaneOverrides((prev) => {
+            const updated: Partial<Record<string, LaneRole>> = { ...prev };
+            for (const [otherSlug, otherRole] of Object.entries(updated)) {
+                if (otherSlug !== slug && otherRole === nextRole) {
+                    delete updated[otherSlug];
+                }
+            }
+            updated[slug] = nextRole;
+            return updated;
+        });
+    };
+
+    const cycleEnemyLane = (slug: string) => {
+        const current = enemyLaneMap.bySlug[slug];
+        if (!current) return;
+        const order = current.possibleRoles;
+        const idx = order.indexOf(current.role);
+        const nextRole = order[(idx + 1) % order.length];
+        setEnemyLane(slug, nextRole);
+    };
+
+    const handleResetDraft = () => {
+        resetDraft();
+        setEnemyLaneOverrides({});
+    };
+
     const recommendations = useMemo(
         () =>
             recommendDraftPicks({
@@ -166,8 +224,18 @@ export function DraftAssistant() {
                 partyMode,
                 pickSide,
                 pickSlot,
+                enemyLaneOverrides: activeEnemyLaneOverrides,
             }),
-        [selectedRole, enemySlugs, bannedSlugs, allySlugs, partyMode, pickSide, pickSlot]
+        [
+            selectedRole,
+            enemySlugs,
+            bannedSlugs,
+            allySlugs,
+            partyMode,
+            pickSide,
+            pickSlot,
+            activeEnemyLaneOverrides,
+        ]
     );
 
     const filteredPickerHeroes = useMemo(() => {
@@ -192,11 +260,29 @@ export function DraftAssistant() {
         for (const rec of visibleRecs) {
             map.set(
                 rec.hero.slug,
-                generateCounterBuildForDraft(rec.hero, enemyHeroes, selectedRole, allyHeroes)
+                generateCounterBuildForDraft(
+                    rec.hero,
+                    enemyHeroes,
+                    selectedRole,
+                    allyHeroes,
+                    directLaneAssignment?.hero
+                )
             );
         }
         return map;
-    }, [visibleRecs, enemyHeroes, selectedRole, allyHeroes]);
+    }, [visibleRecs, enemyHeroes, selectedRole, allyHeroes, directLaneAssignment]);
+
+    const laneMatchupsBySlug = useMemo(() => {
+        const map = new Map<string, LaneMatchup1v1>();
+        if (!directLaneAssignment) return map;
+        for (const rec of visibleRecs) {
+            map.set(
+                rec.hero.slug,
+                evaluateLaneMatchup1v1(rec.hero, directLaneAssignment.hero, selectedRole)
+            );
+        }
+        return map;
+    }, [visibleRecs, directLaneAssignment, selectedRole]);
 
     const topPick = recommendations[0];
 
@@ -206,7 +292,7 @@ export function DraftAssistant() {
     );
 
     const loadPresetScenario = () => {
-        resetDraft();
+        handleResetDraft();
         setSelectedRole("gold");
         setPartyMode("trio");
         setPickSide("second");
@@ -271,7 +357,7 @@ export function DraftAssistant() {
                                 {(enemySlugs.length > 0 || allySlugs.length > 0 || bannedSlugs.length > 0) && (
                                     <button
                                         type="button"
-                                        onClick={resetDraft}
+                                        onClick={handleResetDraft}
                                         className="inline-flex items-center gap-1 rounded border border-white/12 bg-surface-0 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-ink-secondary transition hover:border-white/25 hover:text-white"
                                     >
                                         <RotateCcw className="h-3 w-3" />
@@ -496,30 +582,43 @@ export function DraftAssistant() {
                                     </div>
                                 </div>
 
-                                {/* Enemy Team */}
+                                {/* Enemy Team + Explicit Lane Assignment */}
                                 <div className="rounded-md border border-enemy/25 bg-surface-0 p-2.5 space-y-2">
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase text-enemy">
                                             <Swords className="h-3 w-3" />
                                             Tim Musuh ({enemySlugs.length}/5)
                                         </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => setPickerMode("enemy")}
-                                            className={cn(
-                                                "rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase transition",
-                                                pickerMode === "enemy"
-                                                    ? "bg-enemy text-[#090a0d]"
-                                                    : "bg-surface-2 text-ink-secondary hover:text-white"
+                                        <div className="flex items-center gap-1.5">
+                                            {hasManualLaneOverrides && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEnemyLaneOverrides({})}
+                                                    className="rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-ink-muted hover:bg-white/6 hover:text-white transition"
+                                                    title="Kembalikan pemetaan lane otomatis"
+                                                >
+                                                    Auto Lane
+                                                </button>
                                             )}
-                                        >
-                                            {pickerMode === "enemy" ? "Aktif" : "+ Musuh"}
-                                        </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setPickerMode("enemy")}
+                                                className={cn(
+                                                    "rounded px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase transition",
+                                                    pickerMode === "enemy"
+                                                        ? "bg-enemy text-[#090a0d]"
+                                                        : "bg-surface-2 text-ink-secondary hover:text-white"
+                                                )}
+                                            >
+                                                {pickerMode === "enemy" ? "Aktif" : "+ Musuh"}
+                                            </button>
+                                        </div>
                                     </div>
                                     <div className="grid grid-cols-5 gap-1">
                                         {[0, 1, 2, 3, 4].map((slotIdx) => {
                                             const slug = enemySlugs[slotIdx];
                                             const hero = slug ? HERO_MAP[slug] : null;
+                                            const assignment = slug ? enemyLaneMap.bySlug[slug] : null;
                                             if (!hero) {
                                                 return (
                                                     <button
@@ -534,14 +633,29 @@ export function DraftAssistant() {
                                                     </button>
                                                 );
                                             }
+                                            const isDirectLaneOpp = assignment?.role === selectedRole;
+                                            const assignedRole = assignment?.role ?? hero.roles[0] ?? "exp";
                                             return (
                                                 <div
                                                     key={hero.slug}
-                                                    className="relative flex flex-col items-center gap-1 rounded border border-enemy/55 bg-[#1b1114] p-1 text-center min-w-0"
+                                                    className={cn(
+                                                        "relative flex flex-col items-center gap-1 rounded border p-1 text-center min-w-0 transition-colors",
+                                                        isDirectLaneOpp
+                                                            ? "border-role-gold/75 bg-[#201712]"
+                                                            : "border-enemy/55 bg-[#1b1114]"
+                                                    )}
                                                 >
                                                     <button
                                                         type="button"
-                                                        onClick={() => removeEnemyHero(hero.slug)}
+                                                        onClick={() => {
+                                                            removeEnemyHero(hero.slug);
+                                                            setEnemyLaneOverrides((prev) => {
+                                                                if (!prev[hero.slug]) return prev;
+                                                                const next = { ...prev };
+                                                                delete next[hero.slug];
+                                                                return next;
+                                                            });
+                                                        }}
                                                         aria-label={`Hapus ${hero.name} dari musuh`}
                                                         className="absolute -right-1 -top-1 flex h-4.5 w-4.5 items-center justify-center rounded bg-enemy text-[#090a0d] hover:bg-rose-300"
                                                     >
@@ -551,10 +665,31 @@ export function DraftAssistant() {
                                                     <span className="w-full truncate text-[9px] font-semibold text-white leading-none">
                                                         {hero.name}
                                                     </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => cycleEnemyLane(hero.slug)}
+                                                        title={`Lane ${ROLE_META[assignedRole].label}${assignment?.isManual ? " (Manual)" : " (Auto)"} — klik untuk ganti lane`}
+                                                        className={cn(
+                                                            "w-full rounded px-1 py-0.5 font-mono text-[8.5px] font-bold uppercase leading-none truncate transition-colors border",
+                                                            isDirectLaneOpp
+                                                                ? "border-role-gold/55 bg-role-gold/15 text-role-gold"
+                                                                : assignment?.isManual
+                                                                    ? "border-white/25 bg-white/10 text-white"
+                                                                    : "border-white/10 bg-surface-1/85 text-ink-secondary hover:border-white/25 hover:text-white"
+                                                        )}
+                                                    >
+                                                        {ROLE_META[assignedRole].shortLabel}
+                                                        {assignment?.isManual ? "*" : ""}
+                                                    </button>
                                                 </div>
                                             );
                                         })}
                                     </div>
+                                    {enemyHeroes.length > 0 && (
+                                        <p className="text-[10px] text-ink-muted leading-snug">
+                                            Klik badge lane di kartu musuh untuk atur posisi flex (mis. Alice, Ruby, Harith) guna menghitung duel 1v1.
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
@@ -854,11 +989,62 @@ export function DraftAssistant() {
                                 : `Rekomendasi counter, build, emblem & spell lawan ${enemySlugs.length} musuh.`}
                     </p>
 
+                    {/* Direct 1v1 Lane Opponent Bar */}
+                    {directLaneAssignment && (
+                        <div className="surface-panel flex flex-wrap items-center justify-between gap-2.5 rounded-lg border-role-gold/30 px-3 py-2.5">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <HeroAvatar hero={directLaneAssignment.hero} size="xs" />
+                                <div className="min-w-0">
+                                    <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-gold leading-none">
+                                        Lawan 1v1 {ROLE_META[selectedRole].label}
+                                        {directLaneAssignment.isManual ? " · Manual" : " · Auto"}
+                                    </p>
+                                    <p className="mt-1 truncate text-xs font-bold text-white leading-none">
+                                        {directLaneAssignment.hero.name}
+                                        {directLaneAssignment.isFlex && (
+                                            <span className="ml-1.5 font-mono text-[10px] font-medium text-ink-muted">
+                                                (Flex {directLaneAssignment.hero.roles.map((r) => ROLE_META[r].shortLabel).join("/")})
+                                            </span>
+                                        )}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {directLaneAssignment.isFlex && (
+                                <div className="flex items-center gap-1 shrink-0">
+                                    <span className="font-mono text-[9px] uppercase text-ink-muted mr-0.5">
+                                        Pindah:
+                                    </span>
+                                    {directLaneAssignment.hero.roles.map((r) => {
+                                        const active = r === directLaneAssignment.role;
+                                        return (
+                                            <button
+                                                key={r}
+                                                type="button"
+                                                aria-pressed={active}
+                                                onClick={() => setEnemyLane(directLaneAssignment.hero.slug, r)}
+                                                className={cn(
+                                                    "rounded px-2 py-1 font-mono text-[9.5px] font-bold uppercase transition-colors border",
+                                                    active
+                                                        ? "border-role-gold/60 bg-role-gold/15 text-role-gold"
+                                                        : "border-white/10 bg-surface-0 text-ink-secondary hover:border-white/25 hover:text-white"
+                                                )}
+                                            >
+                                                {ROLE_META[r].shortLabel}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     {/* Recommendation Cards */}
                     <div className="space-y-3">
                         <AnimatePresence mode="popLayout">
                             {visibleRecs.map((rec, index) => {
                                 const counterPlan = counterPlansBySlug.get(rec.hero.slug);
+                                const lane1v1 = laneMatchupsBySlug.get(rec.hero.slug);
                                 const activeSpellName =
                                     enemyHeroes.length > 0 && counterPlan
                                         ? counterPlan.battleSpell.spell
@@ -950,6 +1136,32 @@ export function DraftAssistant() {
                                                 </p>
                                             </div>
                                         </div>
+
+                                        {lane1v1 && (
+                                            <div className="border-b border-white/8 bg-surface-0/55 px-3 py-2 space-y-1">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <span className="font-mono text-[10px] font-semibold text-ink-primary">
+                                                        1v1 {ROLE_META[lane1v1.role].shortLabel} vs {lane1v1.opponent.name}
+                                                    </span>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="font-mono text-[9.5px] text-ink-muted tabular-nums">
+                                                            Early {lane1v1.earlyDiff > 0 ? `+${lane1v1.earlyDiff}%` : `${lane1v1.earlyDiff}%`}
+                                                        </span>
+                                                        <span
+                                                            className={cn(
+                                                                "rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase leading-none",
+                                                                LANE_VERDICT_STYLE[lane1v1.verdict]
+                                                            )}
+                                                        >
+                                                            {lane1v1.verdict}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <p className="text-[11px] text-ink-secondary leading-snug">
+                                                    {lane1v1.tip}
+                                                </p>
+                                            </div>
+                                        )}
 
                                         <div className="p-3 space-y-2.5">
                                             <p className="text-[11.5px] text-ink-primary/90 leading-relaxed">

@@ -162,8 +162,371 @@ function avgTeamCurve(list: Hero[]): TeamPowerCurve | null {
         Number((curves.reduce((s, c) => s + fn(c), 0) / curves.length).toFixed(1));
     return { early: mean((c) => c.early), mid: mean((c) => c.mid), late: mean((c) => c.late) };
 }
+
+const ALL_LANES: LaneRole[] = ["gold", "exp", "mid", "jungle", "roam"];
+
+const LANE_SHORT_LABEL: Record<LaneRole, string> = {
+    gold: "Gold",
+    exp: "EXP",
+    mid: "Mid",
+    jungle: "Jungle",
+    roam: "Roam",
+};
+
+export interface EnemyLaneAssignment {
+    hero: Hero;
+    role: LaneRole;
+    isManual: boolean;
+    isFlex: boolean;
+    isOffRole: boolean;
+    possibleRoles: LaneRole[];
+}
+
+export interface EnemyLaneAssignmentResult {
+    assignments: EnemyLaneAssignment[];
+    byRole: Partial<Record<LaneRole, EnemyLaneAssignment>>;
+    bySlug: Record<string, EnemyLaneAssignment>;
+    flexCount: number;
+}
+
+export type LaneVerdict = "Unggul Lane" | "Seimbang" | "Kalah Lane";
+
+export interface LaneMatchup1v1 {
+    opponent: Hero;
+    role: LaneRole;
+    verdict: LaneVerdict;
+    scoreDelta: number;
+    earlyDiff: number;
+    headline: string;
+    tip: string;
+}
+
+export interface DraftOptionsWithLanes extends DraftOptions {
+    enemyLaneOverrides?: Partial<Record<string, LaneRole>>;
+}
+
+function getOffRoleAffinity(hero: Hero, role: LaneRole): number {
+    const primary = hero.classes[0];
+    if (primary === "Marksman") return role === "gold" ? -10 : role === "jungle" ? -20 : role === "mid" ? -32 : -45;
+    if (primary === "Mage") return role === "mid" ? -10 : role === "roam" ? -22 : role === "exp" ? -28 : role === "gold" ? -30 : -45;
+    if (primary === "Assassin") return role === "jungle" ? -10 : role === "exp" ? -24 : role === "mid" ? -28 : role === "roam" ? -34 : -42;
+    if (primary === "Fighter") return role === "exp" ? -10 : role === "jungle" ? -20 : role === "roam" ? -24 : role === "gold" ? -34 : -40;
+    if (primary === "Tank") return role === "roam" ? -10 : role === "exp" ? -18 : role === "jungle" ? -22 : -45;
+    if (primary === "Support") return role === "roam" ? -10 : role === "mid" ? -20 : -45;
+    return -40;
+}
+
+function getHeroLaneScore(
+    hero: Hero,
+    role: LaneRole,
+    manualRole?: LaneRole
+): number {
+    if (manualRole) {
+        return manualRole === role ? 1000 : -500;
+    }
+    const idx = hero.roles.indexOf(role);
+    if (idx === 0) {
+        // Hero 1-role diprioritaskan lebih tinggi agar hero multi-role/flex bergeser otomatis ke role sekundernya
+        return hero.roles.length === 1 ? 115 : 100;
+    }
+    if (idx === 1) return 66;
+    if (idx >= 2) return 44;
+    return getOffRoleAffinity(hero, role);
+}
+
+/**
+ * Memetakan 1-5 hero musuh ke 5 lane MLBB secara eksplisit menggunakan maximum-weight matching
+ * (bipartite backtracking 5! = 120 permutasi) dengan dukungan override manual untuk hero flex.
+ */
+export function inferEnemyLaneAssignments(
+    enemySlugs: string[],
+    overrides: Partial<Record<string, LaneRole>> = {}
+): EnemyLaneAssignmentResult {
+    const enemies = enemySlugs
+        .slice(0, 5)
+        .map((slug) => HERO_MAP[slug])
+        .filter((h): h is Hero => Boolean(h));
+
+    if (enemies.length === 0) {
+        return { assignments: [], byRole: {}, bySlug: {}, flexCount: 0 };
+    }
+
+    // Pastikan tidak ada 2 manual override di lane yang sama (override terakhir menang)
+    const cleanOverrides: Partial<Record<string, LaneRole>> = {};
+    const usedManualLanes = new Set<LaneRole>();
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const slug = enemies[i].slug;
+        const ov = overrides[slug];
+        if (ov && !usedManualLanes.has(ov)) {
+            cleanOverrides[slug] = ov;
+            usedManualLanes.add(ov);
+        }
+    }
+
+    let bestScore = -Infinity;
+    let bestRoles: LaneRole[] = [];
+    const current: LaneRole[] = new Array(enemies.length);
+    const used = new Set<LaneRole>();
+
+    const dfs = (idx: number, accScore: number) => {
+        if (idx === enemies.length) {
+            if (accScore > bestScore) {
+                bestScore = accScore;
+                bestRoles = [...current];
+            }
+            return;
+        }
+        const hero = enemies[idx];
+        const manual = cleanOverrides[hero.slug];
+        const laneOrder = manual
+            ? [manual, ...ALL_LANES.filter((r) => r !== manual)]
+            : ALL_LANES;
+
+        for (const lane of laneOrder) {
+            if (used.has(lane)) continue;
+            used.add(lane);
+            current[idx] = lane;
+            dfs(idx + 1, accScore + getHeroLaneScore(hero, lane, manual));
+            used.delete(lane);
+            if (manual === lane) break;
+        }
+    };
+
+    dfs(0, 0);
+
+    const assignments: EnemyLaneAssignment[] = enemies.map((hero, i) => {
+        const role = bestRoles[i] ?? hero.roles[0] ?? "exp";
+        const isManual = Boolean(cleanOverrides[hero.slug]);
+        const isOffRole = !hero.roles.includes(role);
+        const possibleRoles: LaneRole[] = [
+            ...hero.roles,
+            ...ALL_LANES.filter((r) => !hero.roles.includes(r)),
+        ];
+        return {
+            hero,
+            role,
+            isManual,
+            isFlex: hero.roles.length > 1,
+            isOffRole,
+            possibleRoles,
+        };
+    });
+
+    const byRole: Partial<Record<LaneRole, EnemyLaneAssignment>> = {};
+    const bySlug: Record<string, EnemyLaneAssignment> = {};
+    for (const item of assignments) {
+        byRole[item.role] = item;
+        bySlug[item.hero.slug] = item;
+    }
+
+    return {
+        assignments,
+        byRole,
+        bySlug,
+        flexCount: assignments.filter((a) => a.isFlex).length,
+    };
+}
+
+/**
+ * Menghitung duel 1v1 laning phase spesifik antara kandidat pick dan lawan lane langsungnya.
+ */
+export function evaluateLaneMatchup1v1(
+    candidate: Hero,
+    laneOpponent: Hero,
+    role: LaneRole
+): LaneMatchup1v1 {
+    let scoreDelta = 0;
+    const pros: string[] = [];
+    const cons: string[] = [];
+
+    // 1. Direct counter match (bobot tertinggi untuk duel 1v1)
+    const directStrong = candidate.counters.strongAgainst.find(
+        (c) => c.heroSlug === laneOpponent.slug
+    );
+    const reverseStrong = !directStrong
+        ? laneOpponent.counters.weakAgainst.find((c) => c.heroSlug === candidate.slug)
+        : undefined;
+    if (directStrong || reverseStrong) {
+        scoreDelta += directStrong ? 14 : 11;
+        pros.push("Counter langsung di lane");
+    }
+
+    const directWeak = candidate.counters.weakAgainst.find(
+        (c) => c.heroSlug === laneOpponent.slug
+    );
+    const reverseWeak = !directWeak
+        ? laneOpponent.counters.strongAgainst.find((c) => c.heroSlug === candidate.slug)
+        : undefined;
+    if (directWeak || reverseWeak) {
+        scoreDelta -= directWeak ? 14 : 11;
+        cons.push(`Rawan kalah trade vs ${laneOpponent.name}`);
+    }
+
+    // 2. Selisih kurva Early-Game (menit 0-12 penentu laning phase)
+    const candCurve = getHeroPowerCurve(candidate);
+    const oppCurve = getHeroPowerCurve(laneOpponent);
+    const earlyDiff = Number((candCurve.early - oppCurve.early).toFixed(1));
+    if (earlyDiff >= 2.5) {
+        scoreDelta += 5;
+        pros.push(`Early lebih kuat (+${earlyDiff}%)`);
+    } else if (earlyDiff <= -2.5) {
+        scoreDelta -= 5;
+        cons.push(`Early lebih lemah (${earlyDiff}%)`);
+    }
+
+    // 3. Kesesuaian tag 1v1 langsung
+    let tagNet = 0;
+    for (const tag of laneOpponent.tags) {
+        if (candidate.strongAgainstTags.includes(tag)) tagNet += 1;
+        if (candidate.weakAgainstTags.includes(tag)) tagNet -= 1;
+    }
+    if (tagNet >= 2) {
+        scoreDelta += 6;
+        pros.push("Unggul pola trade 1v1");
+    } else if (tagNet === 1) {
+        scoreDelta += 3;
+    } else if (tagNet <= -2) {
+        scoreDelta -= 6;
+        cons.push("Kalah kecocokan mekanik lane");
+    } else if (tagNet === -1) {
+        scoreDelta -= 3;
+    }
+
+    // 4. Dinamika khusus per lane (EXP / Gold / Mid / Jungle / Roam)
+    if (role === "exp") {
+        if (
+            (candidate.tags.includes("anti-tank") || candidate.damageType === "true") &&
+            (laneOpponent.tags.includes("tanky-frontline") || laneOpponent.tags.includes("sustain-regen"))
+        ) {
+            scoreDelta += 4;
+            pros.push("Menembus sustain/armor EXP lawan");
+        }
+        if (candidate.tags.includes("anti-dash") && laneOpponent.tags.includes("high-mobility")) {
+            scoreDelta += 5;
+            pros.push("Mematikan mobilitas dash lawan");
+        }
+        if (
+            candidate.tags.includes("sustain-regen") &&
+            !laneOpponent.tags.includes("sustain-regen") &&
+            !laneOpponent.tags.includes("anti-tank")
+        ) {
+            scoreDelta += 3;
+            pros.push("Unggul sustain duel wave");
+        }
+    } else if (role === "gold") {
+        if (
+            candidate.tags.includes("poke-range") &&
+            !laneOpponent.tags.includes("poke-range") &&
+            !laneOpponent.tags.includes("dive-assassin")
+        ) {
+            scoreDelta += 4;
+            pros.push("Unggul jangkauan poke Gold Lane");
+        }
+        if (
+            candidate.tags.includes("high-mobility") &&
+            (laneOpponent.tags.includes("burst-damage") || laneOpponent.tags.includes("heavy-cc"))
+        ) {
+            scoreDelta += 3;
+            pros.push("Mudah menghindar dari burst lane");
+        }
+        if (
+            laneOpponent.tags.includes("shield-heal") &&
+            candidate.slug === "esmeralda"
+        ) {
+            scoreDelta += 6;
+            pros.push("Menyerap shield lawan di lane");
+        }
+    } else if (role === "mid") {
+        if (
+            (candidate.tags.includes("heavy-cc") || candidate.tags.includes("anti-dash")) &&
+            laneOpponent.tags.includes("high-mobility")
+        ) {
+            scoreDelta += 4;
+            pros.push("Mengunci rotasi Mid lincah");
+        }
+        if (
+            candidate.tags.includes("poke-range") &&
+            !laneOpponent.tags.includes("high-mobility") &&
+            !laneOpponent.tags.includes("poke-range")
+        ) {
+            scoreDelta += 3;
+            pros.push("Unggul clear wave & zoning Mid");
+        }
+    } else if (role === "jungle") {
+        if (
+            candidate.tags.includes("cc-immune") &&
+            laneOpponent.tags.includes("heavy-cc")
+        ) {
+            scoreDelta += 4;
+            pros.push("Sulit dihentikan saat kontes Turtle");
+        }
+        if (
+            candidate.tags.includes("anti-tank") &&
+            laneOpponent.tags.includes("tanky-frontline")
+        ) {
+            scoreDelta += 4;
+            pros.push("Cepat melumat Jungler Tank lawan");
+        }
+    } else if (role === "roam") {
+        if (
+            candidate.tags.includes("cc-immune") &&
+            laneOpponent.tags.includes("heavy-cc")
+        ) {
+            scoreDelta += 6;
+            pros.push("Mematahkan inisiasi Setter lawan");
+        }
+        if (
+            candidate.tags.includes("heavy-cc") &&
+            laneOpponent.tags.includes("shield-heal") &&
+            !laneOpponent.tags.includes("tanky-frontline")
+        ) {
+            scoreDelta += 4;
+            pros.push("Pick-off Support healer lawan");
+        }
+    }
+
+    const clamped = Math.max(-20, Math.min(22, Math.round(scoreDelta)));
+    let verdict: LaneVerdict = "Seimbang";
+    if (clamped >= 6) verdict = "Unggul Lane";
+    else if (clamped <= -6) verdict = "Kalah Lane";
+
+    const laneName = LANE_SHORT_LABEL[role];
+    let headline = `Duel 1v1 ${laneName} vs ${laneOpponent.name} relatif seimbang`;
+    let tip = `Jaga tempo clear wave melawan ${laneOpponent.name} (${laneName}) dan manfaatkan bantuan rotasi Mid/Roamer sebelum kontes objektif.`;
+
+    if (verdict === "Unggul Lane") {
+        const keyPro = pros[0] ?? "Keunggulan mekanik 1v1";
+        headline = `${keyPro} melawan ${laneOpponent.name} (${laneName})`;
+        tip =
+            role === "jungle"
+                ? `${keyPro} — tekan kontes Lithowanderer & Turtle pertama melawan ${laneOpponent.name}.`
+                : role === "roam"
+                    ? `${keyPro} — kuasai semak sungai lebih dulu untuk membatasi pergerakan ${laneOpponent.name}.`
+                    : `${keyPro} — ambil prioritas wave awal untuk zoning ${laneOpponent.name} dan unggul rotasi Turtle.`;
+    } else if (verdict === "Kalah Lane") {
+        const keyCon = cons[0] ?? `Kalah trade awal vs ${laneOpponent.name}`;
+        headline = `${keyCon} di ${laneName}`;
+        tip =
+            role === "jungle"
+                ? `${keyCon} — hindari duel 1v1 mentah di sungai, lakukan cross-map gank berlawanan arah ${laneOpponent.name}.`
+                : role === "roam"
+                    ? `${keyCon} — fokus buka vision defensif dan tunggu momentum counter-engage daripada memaksa duel awal.`
+                    : `${keyCon} — tahan freeze wave dekat turret, hindari trade panjang sebelum item core/level 4 jadi.`;
+    }
+
+    return {
+        opponent: laneOpponent,
+        role,
+        verdict,
+        scoreDelta: clamped,
+        earlyDiff,
+        headline,
+        tip,
+    };
+}
+
 export function recommendDraftPicks(
-    options: DraftOptions
+    options: DraftOptionsWithLanes
 ): DraftRecommendation[] {
     const {
         userRole,
@@ -173,6 +536,7 @@ export function recommendDraftPicks(
         partyMode = "solo",
         pickSide = "second",
         pickSlot = "mid",
+        enemyLaneOverrides,
     } = options;
 
     const enemies = enemySlugs
@@ -184,6 +548,8 @@ export function recommendDraftPicks(
         .filter((h): h is Hero => Boolean(h));
 
     const threat = analyzeEnemyComposition(enemySlugs);
+    const enemyLanes = inferEnemyLaneAssignments(enemySlugs, enemyLaneOverrides);
+    const directLaneEnemy = enemyLanes.byRole[userRole]?.hero;
     const isBlindOrEarly = enemies.length <= 2 || pickSlot === "early";
     const isMidDraft = enemies.length >= 1 && enemies.length <= 3;
 
@@ -300,6 +666,21 @@ export function recommendDraftPicks(
                 score -= pickSide === "first" ? 9 : 6;
                 risks.push(
                     "Masih rawan di-counter Phoveus/Khufra jika musuh belum pick EXP/Roam."
+                );
+            }
+        }
+
+        // 3b. Evaluasi Duel 1v1 Laning Phase terhadap lawan lane langsung (hasil inferensi/override)
+        if (directLaneEnemy) {
+            const lane1v1 = evaluateLaneMatchup1v1(candidate, directLaneEnemy, userRole);
+            score += Math.round(lane1v1.scoreDelta * 0.75);
+            if (lane1v1.verdict === "Unggul Lane") {
+                reasons.unshift(
+                    `1v1 ${LANE_SHORT_LABEL[userRole]} vs ${directLaneEnemy.name}: ${lane1v1.headline}.`
+                );
+            } else if (lane1v1.verdict === "Kalah Lane") {
+                risks.unshift(
+                    `1v1 ${LANE_SHORT_LABEL[userRole]} vs ${directLaneEnemy.name}: ${lane1v1.headline}.`
                 );
             }
         }
@@ -695,7 +1076,8 @@ export function generateCounterBuildForDraft(
     myHero: Hero,
     enemyHeroes: Hero[],
     myRole?: LaneRole,
-    allyHeroes: Hero[] = []
+    allyHeroes: Hero[] = [],
+    laneOpponent?: Hero
 ): CounterBuildRecommendation {
     const baseBuild = myHero.builds[0];
     const items = [...(baseBuild?.itemSlugs ?? [])];
@@ -937,8 +1319,16 @@ export function generateCounterBuildForDraft(
         }
     }
 
-    // 3. Anti-Heal / Lifebane
-    if (healShieldCount >= 2 || hasDedicatedHealer) {
+    const laneOppHasSustain = Boolean(
+        laneOpponent &&
+            (laneOpponent.tags.includes("sustain-regen") || laneOpponent.tags.includes("shield-heal"))
+    );
+    if (laneOpponent && myRole) {
+        enemyThreats.unshift(`Lawan 1v1 ${LANE_SHORT_LABEL[myRole]}: ${laneOpponent.name}`);
+    }
+
+    // 3. Anti-Heal / Lifebane (termasuk jika lawan 1v1 lane langsung bertipe Sustain/Shield)
+    if (healShieldCount >= 2 || hasDedicatedHealer || laneOppHasSustain) {
         enemyThreats.push(
             hasDedicatedHealer && healShieldCount < 2
                 ? "Healer/Drain Utama Musuh"
@@ -951,7 +1341,9 @@ export function generateCounterBuildForDraft(
             const prefSlot = isFrontliner ? 2 : isMagicUser ? 3 : 4;
             applySemanticNeed(
                 "anti-heal",
-                "Memotong sustain/shield " + Math.max(1, healShieldCount) + " hero musuh",
+                laneOppHasSustain && laneOpponent && healShieldCount < 2
+                    ? "Memotong sustain/shield lawan 1v1 " + laneOpponent.name + " di lane"
+                    : "Memotong sustain/shield " + Math.max(1, healShieldCount) + " hero musuh",
                 prefSlot
             );
         }
