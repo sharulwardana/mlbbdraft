@@ -657,12 +657,14 @@ export function MetaLeaderboard() {
                                                 {hero.name}
                                             </span>
                                             <TierBadge tier={hero.tier} size="xs" />
+                                        </div>
+                                        <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
+                                            <p className="truncate text-[10px] text-ink-muted">
+                                                {ROLE_META[hero.roles[0]].shortLabel} · WR{" "}
+                                                <span className="tabular-nums">{hero.stats.winRate.toFixed(1)}%</span>
+                                            </p>
                                             <PatchBadge status={hero.patchStatus} compact />
                                         </div>
-                                        <p className="truncate text-[10px] text-ink-muted">
-                                            {ROLE_META[hero.roles[0]].shortLabel} · WR{" "}
-                                            <span className="tabular-nums">{hero.stats.winRate.toFixed(1)}%</span>
-                                        </p>
                                     </div>
                                     <div className="text-right shrink-0">
                                         <span className="font-mono text-xs font-bold text-enemy tabular-nums">

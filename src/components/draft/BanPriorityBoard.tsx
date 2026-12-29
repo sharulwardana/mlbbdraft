@@ -2,8 +2,15 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Ban, Check, RotateCcw, Search, X } from "lucide-react";
-import { HEROES, HERO_MAP } from "@/data/heroes";
+import { Ban, Check, RefreshCw, RotateCcw, Search, X } from "lucide-react";
+import {
+    DEFAULT_META_RANK,
+    HEROES,
+    HERO_MAP,
+    type HeroRankStats,
+    computeTierFromLiveStats,
+} from "@/data/heroes";
+import { useLiveMetaStats } from "@/hooks/useLiveMetaStats";
 import { ROLE_LIST, ROLE_META } from "@/data/emblems";
 import { getPriorityBans } from "@/lib/draft-engine";
 import { useDraftStore } from "@/store/useDraftStore";
@@ -17,6 +24,16 @@ export function BanPriorityBoard() {
     const [roleFilter, setRoleFilter] = useState<LaneRole | "all">("all");
     const [searchQuery, setSearchQuery] = useState("");
     const { bannedSlugs, toggleBannedHero, resetDraft } = useDraftStore();
+    const { rankStats, source: metaSource, isRefreshing, refresh } = useLiveMetaStats();
+
+    const liveStatsOverride = useMemo(() => {
+        const flat: Partial<Record<string, HeroRankStats>> = {};
+        for (const [slug, map] of Object.entries(rankStats)) {
+            const s = map[DEFAULT_META_RANK];
+            if (s && s.winRate > 0 && s.winRate < 100) flat[slug] = s;
+        }
+        return flat;
+    }, [rankStats]);
 
     const isBanFull = bannedSlugs.length >= 10;
     const isSearching = searchQuery.trim().length > 0;
@@ -24,7 +41,7 @@ export function BanPriorityBoard() {
     const displayedHeroes = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) {
-            return getPriorityBans(roleFilter).slice(0, 25);
+            return getPriorityBans(roleFilter, liveStatsOverride).slice(0, 25);
         }
 
         return HEROES.filter((hero) => {
@@ -41,8 +58,18 @@ export function BanPriorityBoard() {
                         ROLE_META[r].label.toLowerCase().includes(q)
                 )
             );
-        }).sort((a, b) => b.stats.banRate - a.stats.banRate);
-    }, [roleFilter, searchQuery]);
+        })
+            .map((hero) => {
+                const ov = liveStatsOverride[hero.slug];
+                if (!ov) return hero;
+                return {
+                    ...hero,
+                    stats: { ...hero.stats, ...ov },
+                    tier: computeTierFromLiveStats(ov.winRate, ov.banRate, hero.tier, ov.pickRate),
+                };
+            })
+            .sort((a, b) => b.stats.banRate - a.stats.banRate);
+    }, [roleFilter, searchQuery, liveStatsOverride]);
 
     const handleSearchEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key !== "Enter" || displayedHeroes.length === 0) return;
@@ -88,7 +115,33 @@ export function BanPriorityBoard() {
                         )}
                     </div>
 
-                    <div className="flex items-center justify-between md:justify-end gap-2 shrink-0 px-0.5">
+                    <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 shrink-0 px-0.5">
+                        <button
+                            type="button"
+                            onClick={() => void refresh()}
+                            disabled={isRefreshing}
+                            title={
+                                metaSource === "live"
+                                    ? "Prioritas ban memakai statistik live API Moonton (auto-refresh 5 mnt)."
+                                    : "Memakai snapshot lokal (klik untuk mencoba sinkronisasi live)."
+                            }
+                            className={cn(
+                                "inline-flex h-8 items-center gap-1 rounded-md border px-2 font-mono text-[10px] font-bold uppercase transition disabled:opacity-60",
+                                metaSource === "live"
+                                    ? "border-positive/40 bg-positive/10 text-positive hover:bg-positive/20"
+                                    : "border-white/12 bg-surface-0 text-ink-secondary hover:text-white"
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    "h-1.5 w-1.5 rounded-full",
+                                    metaSource === "live" ? "bg-positive motion-safe:animate-pulse" : "bg-ink-muted"
+                                )}
+                                aria-hidden="true"
+                            />
+                            <span>{metaSource === "live" ? "LIVE" : "SYNC"}</span>
+                            <RefreshCw className={cn("h-2.5 w-2.5", isRefreshing && "animate-spin")} aria-hidden="true" />
+                        </button>
                         <span className="font-mono text-[11px] font-bold text-enemy tabular-nums">
                             DI-BAN: {bannedSlugs.length} / 10
                         </span>

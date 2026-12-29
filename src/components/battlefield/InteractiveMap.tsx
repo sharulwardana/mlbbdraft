@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, HelpCircle, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronRight, HelpCircle, X } from "lucide-react";
 import {
     ANNUAL_MAP_CHANGES,
     BATTLEFIELD_ADJUSTMENTS,
@@ -225,6 +225,17 @@ export function InteractiveMap() {
     const [activeAnnualId, setActiveAnnualId] = useState<AnnualMapEffect["id"] | null>(null);
     const [showAdjustments, setShowAdjustments] = useState<boolean>(false);
     const [detailTab, setDetailTab] = useState<DossierTabKey>("detail");
+    const stripRef = useRef<HTMLDivElement | null>(null);
+    const [canScrollRight, setCanScrollRight] = useState<boolean>(false);
+
+    const syncStripCue = useCallback(() => {
+        const el = stripRef.current;
+        if (!el) {
+            setCanScrollRight(false);
+            return;
+        }
+        setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    }, []);
 
     const modeNodes = useMemo(
         () => MAP_NODES.filter((n) => n.modes?.includes(activeMode)),
@@ -290,6 +301,18 @@ export function InteractiveMap() {
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [showAdjustments]);
+
+    useEffect(() => {
+        const el = stripRef.current;
+        if (!el) return;
+        const ro = new ResizeObserver(syncStripCue);
+        ro.observe(el);
+        const raf = window.requestAnimationFrame(syncStripCue);
+        return () => {
+            window.cancelAnimationFrame(raf);
+            ro.disconnect();
+        };
+    }, [syncStripCue, activeMode, creepFilter, activeAnnualId]);
 
     const handleModeChange = (nextMode: MapMode) => {
         if (nextMode === activeMode && !activeAnnualId) return;
@@ -574,8 +597,12 @@ export function InteractiveMap() {
 
                         {/* Horizontal Quick Selector Strip — menjaga tinggi panel kanan tetap sejajar peta */}
                         {!activeAnnual && (
-                            <div className="border-t border-white/8 bg-surface-0/75 px-3 py-2">
-                                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                            <div className="relative border-t border-white/8 bg-surface-0/75 px-3 py-2">
+                                <div
+                                    ref={stripRef}
+                                    onScroll={syncStripCue}
+                                    className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-7"
+                                >
                                     {visibleNodes.map((node) => {
                                         const selected = node.id === activeNode.id;
                                         return (
@@ -599,6 +626,18 @@ export function InteractiveMap() {
                                         );
                                     })}
                                 </div>
+                                {canScrollRight && (
+                                    <button
+                                        type="button"
+                                        aria-label="Geser daftar titik peta ke kanan"
+                                        onClick={() =>
+                                            stripRef.current?.scrollBy({ left: 180, behavior: "smooth" })
+                                        }
+                                        className="absolute right-0 inset-y-0 flex items-center bg-linear-to-l from-surface-0 via-surface-0/95 to-transparent pl-6 pr-2 text-ink-secondary hover:text-role-gold transition-colors"
+                                    >
+                                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                    </button>
+                                )}
                             </div>
                         )}
 

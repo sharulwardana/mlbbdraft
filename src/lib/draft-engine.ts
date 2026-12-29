@@ -1,4 +1,4 @@
-import { HEROES, HERO_MAP } from "@/data/heroes";
+import { HEROES, HERO_MAP, type HeroRankStats, computeTierFromLiveStats } from "@/data/heroes";
 import { BATTLE_SPELLS } from "@/data/emblems";
 import {
     analyzeHeroDNA,
@@ -203,6 +203,7 @@ export interface LaneMatchup1v1 {
 
 export interface DraftOptionsWithLanes extends DraftOptions {
     enemyLaneOverrides?: Partial<Record<string, LaneRole>>;
+    statsOverride?: Partial<Record<string, HeroRankStats>>;
 }
 
 function getOffRoleAffinity(hero: Hero, role: LaneRole): number {
@@ -537,7 +538,20 @@ export function recommendDraftPicks(
         pickSide = "second",
         pickSlot = "mid",
         enemyLaneOverrides,
+        statsOverride,
     } = options;
+
+    const resolveHero = (hero: Hero): Hero => {
+        const ov = statsOverride?.[hero.slug];
+        if (!ov || !Number.isFinite(ov.winRate) || ov.winRate <= 0 || ov.winRate >= 100) {
+            return hero;
+        }
+        return {
+            ...hero,
+            stats: { ...hero.stats, ...ov },
+            tier: computeTierFromLiveStats(ov.winRate, ov.banRate, hero.tier, ov.pickRate),
+        };
+    };
 
     const enemies = enemySlugs
         .map((slug) => HERO_MAP[slug])
@@ -559,7 +573,7 @@ export function recommendDraftPicks(
             !enemySlugs.includes(hero.slug) &&
             !bannedSlugs.includes(hero.slug) &&
             !allySlugs.includes(hero.slug)
-    );
+    ).map(resolveHero);
 
     const results: DraftRecommendation[] = candidates.map((candidate) => {
         let score = 46 + TIER_SCORE[candidate.tier];
@@ -1025,14 +1039,29 @@ export function recommendSoloPicks(
 /**
  * Mengembalikan daftar Priority Ban berdasarkan Ban Rate tertinggi & Meta Tier.
  */
-export function getPriorityBans(roleFilter: LaneRole | "all" = "all"): Hero[] {
+export function getPriorityBans(
+    roleFilter: LaneRole | "all" = "all",
+    statsOverride?: Partial<Record<string, HeroRankStats>>
+): Hero[] {
     return HEROES.filter(
         (h) => roleFilter === "all" || h.roles.includes(roleFilter)
-    ).sort((a, b) => {
-        const scoreA = a.stats.banRate + (a.tier === "S+" ? 22 : 0);
-        const scoreB = b.stats.banRate + (b.tier === "S+" ? 22 : 0);
-        return scoreB - scoreA;
-    });
+    )
+        .map((hero) => {
+            const ov = statsOverride?.[hero.slug];
+            if (!ov || !Number.isFinite(ov.winRate) || ov.winRate <= 0 || ov.winRate >= 100) {
+                return hero;
+            }
+            return {
+                ...hero,
+                stats: { ...hero.stats, ...ov },
+                tier: computeTierFromLiveStats(ov.winRate, ov.banRate, hero.tier, ov.pickRate),
+            };
+        })
+        .sort((a, b) => {
+            const scoreA = a.stats.banRate + (a.tier === "S+" ? 22 : 0);
+            const scoreB = b.stats.banRate + (b.tier === "S+" ? 22 : 0);
+            return scoreB - scoreA;
+        });
 }
 
 export interface CounterBuildRecommendation {

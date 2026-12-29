@@ -1,9 +1,15 @@
-import { HERO_MAP, SYNC_INFO } from "@/data/heroes";
+import {
+    DEFAULT_META_RANK,
+    HERO_MAP,
+    type HeroRankStats,
+    SYNC_INFO,
+} from "@/data/heroes";
 import {
     analyzeEnemyComposition,
     inferEnemyLaneAssignments,
     recommendDraftPicks,
 } from "@/lib/draft-engine";
+import { extractBracketStats, getLiveMetaSnapshot } from "@/lib/live-meta-cache";
 import { LaneRole, PartyMode, PickSide, PickSlot } from "@/types/mlbb";
 
 const VALID_ROLES = new Set<LaneRole>(["gold", "exp", "mid", "jungle", "roam"]);
@@ -104,6 +110,12 @@ export async function POST(request: Request) {
         }
     }
 
+    const liveSnapshot = await getLiveMetaSnapshot(false);
+    const liveBracketStats: Record<string, HeroRankStats> = extractBracketStats(
+        liveSnapshot.rankStats,
+        DEFAULT_META_RANK
+    );
+
     const threats = analyzeEnemyComposition(enemyRes.slugs);
     const laneAssignments = inferEnemyLaneAssignments(enemyRes.slugs, enemyLaneOverrides);
     const recommendations = recommendDraftPicks({
@@ -115,6 +127,7 @@ export async function POST(request: Request) {
         pickSide,
         pickSlot,
         enemyLaneOverrides,
+        statsOverride: liveBracketStats,
     })
         .slice(0, limitRaw)
         .map((rec) => ({
@@ -136,6 +149,9 @@ export async function POST(request: Request) {
         {
             meta: {
                 patchVersion: SYNC_INFO.patchVersion,
+                dataSource: liveSnapshot.source,
+                syncedAt: liveSnapshot.syncedAt,
+                rankBasis: DEFAULT_META_RANK,
                 userRole,
                 partyMode,
                 pickSide,

@@ -18,12 +18,18 @@ import { Hero } from "@/types/mlbb";
 
 export function HeroAnalyticsPanel({ hero }: { hero: Hero }) {
     const durationData = hero.winRateByDuration ?? [];
-    const synergies = (hero.synergies ?? [])
+    const rawSynergies = (hero.synergies ?? [])
         .map((s) => {
             const ally = HERO_MAP[s.heroSlug];
             return ally ? { ally, ...s } : null;
         })
         .filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+    const crossLaneSynergies = rawSynergies.filter(
+        ({ ally }) => !ally.roles.some((r) => hero.roles.includes(r))
+    );
+    const usingCrossLane = crossLaneSynergies.length >= 2;
+    const synergies = (usingCrossLane ? crossLaneSynergies : rawSynergies).slice(0, 4);
 
     if (durationData.length === 0 && synergies.length === 0) return null;
 
@@ -130,7 +136,7 @@ export function HeroAnalyticsPanel({ hero }: { hero: Hero }) {
                             </h2>
                         </div>
                         <span className="font-mono text-[10px] text-ink-muted shrink-0">
-                            API GLORY+
+                            {usingCrossLane ? "API GLORY+ · BEDA LANE" : "API GLORY+"}
                         </span>
                     </div>
 

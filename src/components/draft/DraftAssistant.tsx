@@ -13,13 +13,15 @@ import {
     ChevronDown,
     ChevronUp,
     Link2,
+    RefreshCw,
     RotateCcw,
     Search,
     Shield,
     Swords,
     X,
 } from "lucide-react";
-import { HEROES, HERO_MAP, SYNC_INFO } from "@/data/heroes";
+import { DEFAULT_META_RANK, HEROES, HERO_MAP, type HeroRankStats, SYNC_INFO } from "@/data/heroes";
+import { useLiveMetaStats } from "@/hooks/useLiveMetaStats";
 import { ITEM_MAP } from "@/data/items";
 import { BATTLE_SPELLS, ROLE_LIST, ROLE_META } from "@/data/emblems";
 import {
@@ -292,6 +294,17 @@ export function DraftAssistant() {
         }
     };
 
+    const { rankStats, source: metaSource, isRefreshing, refresh } = useLiveMetaStats();
+
+    const liveStatsOverride = useMemo(() => {
+        const flat: Partial<Record<string, HeroRankStats>> = {};
+        for (const [slug, map] of Object.entries(rankStats)) {
+            const s = map[DEFAULT_META_RANK];
+            if (s && s.winRate > 0 && s.winRate < 100) flat[slug] = s;
+        }
+        return flat;
+    }, [rankStats]);
+
     const recommendations = useMemo(
         () =>
             recommendDraftPicks({
@@ -303,6 +316,7 @@ export function DraftAssistant() {
                 pickSide,
                 pickSlot,
                 enemyLaneOverrides: activeEnemyLaneOverrides,
+                statsOverride: liveStatsOverride,
             }),
         [
             selectedRole,
@@ -313,6 +327,7 @@ export function DraftAssistant() {
             pickSide,
             pickSlot,
             activeEnemyLaneOverrides,
+            liveStatsOverride,
         ]
     );
 
@@ -323,11 +338,13 @@ export function DraftAssistant() {
             if (q && !hero.name.toLowerCase().includes(q)) return false;
             return true;
         }).sort((a, b) => {
-            const scoreA = a.stats.pickRate * 10 + a.stats.banRate;
-            const scoreB = b.stats.pickRate * 10 + b.stats.banRate;
+            const sa = liveStatsOverride[a.slug] ?? a.stats;
+            const sb = liveStatsOverride[b.slug] ?? b.stats;
+            const scoreA = sa.pickRate * 10 + sa.banRate;
+            const scoreB = sb.pickRate * 10 + sb.banRate;
             return scoreB - scoreA;
         });
-    }, [pickerSearch, pickerRole]);
+    }, [pickerSearch, pickerRole, liveStatsOverride]);
 
     const visibleRecs = showAllRecs
         ? recommendations.slice(0, 8)
@@ -425,6 +442,32 @@ export function DraftAssistant() {
                             </h2>
 
                             <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                <button
+                                    type="button"
+                                    onClick={() => void refresh()}
+                                    disabled={isRefreshing}
+                                    title={
+                                        metaSource === "live"
+                                            ? "Skor draft memakai statistik live API Moonton (auto-refresh 5 mnt). Klik untuk segarkan."
+                                            : "Memakai snapshot lokal (klik untuk mencoba sinkronisasi live)."
+                                    }
+                                    className={cn(
+                                        "inline-flex items-center gap-1 rounded border px-2 py-1 font-mono text-[10px] font-bold uppercase transition disabled:opacity-60",
+                                        metaSource === "live"
+                                            ? "border-positive/40 bg-positive/10 text-positive hover:bg-positive/20"
+                                            : "border-white/12 bg-surface-0 text-ink-secondary hover:text-white"
+                                    )}
+                                >
+                                    <span
+                                        className={cn(
+                                            "h-1.5 w-1.5 rounded-full",
+                                            metaSource === "live" ? "bg-positive motion-safe:animate-pulse" : "bg-ink-muted"
+                                        )}
+                                        aria-hidden="true"
+                                    />
+                                    <span>{metaSource === "live" ? "LIVE" : "SYNC"}</span>
+                                    <RefreshCw className={cn("h-2.5 w-2.5", isRefreshing && "animate-spin")} aria-hidden="true" />
+                                </button>
                                 <button
                                     type="button"
                                     onClick={loadPresetScenario}
