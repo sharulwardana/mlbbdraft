@@ -8,6 +8,8 @@ async function run() {
         "/tier-list",
         "/heroes",
         "/heroes/harith",
+        "/heroes/alpha",
+        "/heroes/diggie",
         "/battlefield",
         "/draft",
     ];
@@ -16,8 +18,18 @@ async function run() {
         const text = await res.text();
         assert.equal(res.status, 200, `${route} expected 200, got ${res.status}`);
         assert.ok(!text.includes("__next_error__"), `${route} rendered __next_error__`);
+        const plain = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ");
         if (route === "/heroes/harith") {
-            assert.ok(text.includes("SAMPEL MENTAH"), "/heroes/harith missing honest synergy note");
+            assert.ok(plain.includes("SAMPEL MENTAH"), "/heroes/harith missing honest synergy note");
+            assert.ok(plain.includes("Resep Komponen"), "/heroes/harith missing ItemRecipeTree section");
+        }
+        if (route === "/heroes/alpha") {
+            assert.ok(plain.includes("melebihi batas 40%"), "/heroes/alpha missing 40% CDR overflow warning");
+            assert.ok(plain.includes("+40% (+10% over)"), "/heroes/alpha missing +40% (+10% over) CDR pill");
+        }
+        if (route === "/heroes/diggie") {
+            assert.ok(plain.includes("melebihi batas 45%"), "/heroes/diggie missing 45% CDR overflow warning");
+            assert.ok(plain.includes("+45% (+5% over)"), "/heroes/diggie missing +45% (+5% over) CDR pill");
         }
         console.log(`PASS  GET ${route} (200)`);
     }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { createJiti } from "jiti";
 
@@ -11,6 +12,7 @@ const jiti = createJiti(import.meta.url, {
 
 const { HEROES, HERO_MAP } = await jiti.import("../src/data/heroes.ts");
 const { ITEMS, ITEM_MAP } = await jiti.import("../src/data/items.ts");
+const { ITEM_COMPONENTS, ITEM_RECIPES } = await jiti.import("../src/data/item-recipes.ts");
 const { EMBLEM_SETS, EMBLEM_TALENTS, BATTLE_SPELLS } = await jiti.import("../src/data/emblems.ts");
 const {
     INDEXED_ITEM_MAP,
@@ -326,6 +328,41 @@ check("Draft recommendation scores are calibrated (no flat 99 saturation)", () =
     const topGold = recommendDraftPicks({ userRole: "gold", enemySlugs: ["tigreal", "fredrinn", "barats"] }).slice(0, 6);
     assert.ok(topGold.every((r) => r.score <= 97), `Expected scores <= 97, got ${topGold.map((r) => r.score).join(",")}`);
     assert.ok(new Set(topGold.map((r) => r.score)).size >= 2, `Expected score differentiation in top 6 Gold picks, got ${topGold.map((r) => `${r.hero.slug}:${r.score}`).join(",")}`);
+});
+
+check("All 54 item recipes & 35 components satisfy exact gold invariant and have valid icons", () => {
+    for (const item of ITEMS) {
+        const recipe = ITEM_RECIPES[item.slug];
+        assert.ok(recipe, `Missing recipe for item ${item.slug}`);
+        assert.ok(recipe.recipe.length > 0, `Empty recipe for item ${item.slug}`);
+        const sum = recipe.recipe.reduce((acc, slug) => {
+            const comp = ITEM_COMPONENTS[slug];
+            assert.ok(comp, `Unknown component ${slug} in ${item.slug}`);
+            return acc + comp.price;
+        }, 0);
+        assert.equal(
+            sum + recipe.upgradePrice,
+            item.price,
+            `Gold mismatch on ${item.slug}: ${sum} + ${recipe.upgradePrice} !== ${item.price}`
+        );
+    }
+    for (const comp of Object.values(ITEM_COMPONENTS)) {
+        assert.ok(comp.image, `Missing image path on component ${comp.slug}`);
+        const diskPath = path.join(root, "public", comp.image.replace(/^\//, ""));
+        assert.ok(fs.existsSync(diskPath), `Missing component icon on disk: ${diskPath}`);
+        if (comp.recipe.length > 0) {
+            const sum = comp.recipe.reduce((acc, childSlug) => {
+                const child = ITEM_COMPONENTS[childSlug];
+                assert.ok(child, `Unknown child component ${childSlug} in ${comp.slug}`);
+                return acc + child.price;
+            }, 0);
+            assert.equal(
+                sum + comp.upgradePrice,
+                comp.price,
+                `Gold mismatch on component ${comp.slug}: ${sum} + ${comp.upgradePrice} !== ${comp.price}`
+            );
+        }
+    }
 });
 
 console.log(`\nALL ${passed} DRAFT & CACHE ASSERTIONS PASSED (${HEROES.length} heroes checked).`);

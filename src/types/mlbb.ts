@@ -148,6 +148,21 @@ export interface Item {
     };
 }
 
+export interface ItemComponent {
+    slug: string;
+    name: string;
+    price: number;
+    upgradePrice: number;
+    bonus: string;
+    image?: string;
+    recipe: string[];
+}
+
+export interface ItemRecipe {
+    upgradePrice: number;
+    recipe: string[];
+}
+
 export interface ItemBlessing {
     slug: string;
     name: string;

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ITEM_MAP } from "@/data/items";
 import { ItemIcon } from "@/components/items/ItemIcon";
+import { ItemRecipeTree } from "@/components/items/ItemRecipeTree";
 import { GoldPrice } from "@/components/icons/GoldCoinIcon";
 import { cn } from "@/lib/utils";
 import { HeroBuild, Item } from "@/types/mlbb";
@@ -43,9 +44,13 @@ export function BuildPath({ builds }: { builds: HeroBuild[] }) {
             physicalAttack: 0,
             magicPower: 0,
             hp: 0,
+            mana: 0,
             physicalDefense: 0,
             magicDefense: 0,
             attackSpeed: 0,
+            critChance: 0,
+            lifesteal: 0,
+            spellVamp: 0,
             cdr: 0,
             moveSpeed: 0,
         };
@@ -55,12 +60,20 @@ export function BuildPath({ builds }: { builds: HeroBuild[] }) {
             totals.physicalAttack += st.physicalAttack ?? 0;
             totals.magicPower += st.magicPower ?? 0;
             totals.hp += st.hp ?? 0;
+            totals.mana += st.mana ?? 0;
             totals.physicalDefense += st.physicalDefense ?? 0;
             totals.magicDefense += st.magicDefense ?? 0;
             totals.attackSpeed += st.attackSpeed ?? 0;
+            totals.critChance += st.critChance ?? 0;
+            totals.lifesteal += st.lifesteal ?? 0;
+            totals.spellVamp += st.spellVamp ?? 0;
             totals.cdr += st.cdr ?? 0;
             totals.moveSpeed += st.moveSpeed ?? 0;
         }
+        const hasTalisman = coreItems.some((item) => item.slug === "enchanted-talisman");
+        const cdrCap = hasTalisman ? 45 : 40;
+        const cdrOverflow = Math.max(0, totals.cdr - cdrCap);
+
         const pills: { label: string; value: string; cls: string }[] = [];
         if (totals.physicalAttack > 0)
             pills.push({ label: "PHY ATK", value: `+${totals.physicalAttack}`, cls: "text-role-exp" });
@@ -68,17 +81,29 @@ export function BuildPath({ builds }: { builds: HeroBuild[] }) {
             pills.push({ label: "MAG PWR", value: `+${totals.magicPower}`, cls: "text-role-mid" });
         if (totals.hp > 0)
             pills.push({ label: "HP", value: `+${totals.hp}`, cls: "text-positive" });
+        if (totals.mana > 0)
+            pills.push({ label: "MANA", value: `+${totals.mana}`, cls: "text-cyan-300" });
         if (totals.physicalDefense > 0)
             pills.push({ label: "P.DEF", value: `+${totals.physicalDefense}`, cls: "text-amber-300" });
         if (totals.magicDefense > 0)
             pills.push({ label: "M.DEF", value: `+${totals.magicDefense}`, cls: "text-sky-300" });
         if (totals.attackSpeed > 0)
             pills.push({ label: "ATK SPD", value: `+${totals.attackSpeed}%`, cls: "text-role-gold" });
+        if (totals.critChance > 0)
+            pills.push({ label: "CRIT", value: `+${totals.critChance}%`, cls: "text-orange-300" });
+        if (totals.lifesteal > 0)
+            pills.push({ label: "LIFESTEAL", value: `+${totals.lifesteal}%`, cls: "text-rose-300" });
+        if (totals.spellVamp > 0)
+            pills.push({ label: "SPELL VAMP", value: `+${totals.spellVamp}%`, cls: "text-emerald-300" });
         if (totals.cdr > 0)
-            pills.push({ label: "CDR", value: `+${Math.min(45, totals.cdr)}%`, cls: "text-role-jungle" });
+            pills.push({
+                label: "CDR",
+                value: `+${Math.min(cdrCap, totals.cdr)}%${cdrOverflow > 0 ? ` (+${cdrOverflow}% over)` : ""}`,
+                cls: cdrOverflow > 0 ? "text-amber-300" : "text-role-jungle",
+            });
         if (totals.moveSpeed > 0)
             pills.push({ label: "SPD", value: `+${totals.moveSpeed}`, cls: "text-role-roam" });
-        return pills;
+        return { pills, cdrCap, cdrOverflow };
     }, [coreItems]);
 
     return (
@@ -133,17 +158,24 @@ export function BuildPath({ builds }: { builds: HeroBuild[] }) {
                 </div>
 
                 {/* Live Build Stat Totals */}
-                {buildStatSummary.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 rounded-md border border-white/8 bg-surface-0 p-2">
-                        {buildStatSummary.map((st) => (
-                            <span
-                                key={st.label}
-                                className="inline-flex items-center gap-1 rounded-sm bg-surface-1 px-2 py-0.5 font-mono text-[10px] tabular-nums"
-                            >
-                                <span className="text-ink-muted">{st.label}</span>
-                                <span className={cn("font-bold", st.cls)}>{st.value}</span>
-                            </span>
-                        ))}
+                {buildStatSummary.pills.length > 0 && (
+                    <div className="space-y-1.5 rounded-md border border-white/8 bg-surface-0 p-2">
+                        <div className="flex flex-wrap gap-1.5">
+                            {buildStatSummary.pills.map((st) => (
+                                <span
+                                    key={st.label}
+                                    className="inline-flex items-center gap-1 rounded-sm bg-surface-1 px-2 py-0.5 font-mono text-[10px] tabular-nums"
+                                >
+                                    <span className="text-ink-muted">{st.label}</span>
+                                    <span className={cn("font-bold", st.cls)}>{st.value}</span>
+                                </span>
+                            ))}
+                        </div>
+                        {buildStatSummary.cdrOverflow > 0 && (
+                            <p className="font-mono text-[10px] text-amber-300">
+                                Total CDR item melebihi batas {buildStatSummary.cdrCap}% (+{buildStatSummary.cdrOverflow}% terbuang sebelum emblem).
+                            </p>
+                        )}
                     </div>
                 )}
 
@@ -163,7 +195,7 @@ export function BuildPath({ builds }: { builds: HeroBuild[] }) {
                                     "group relative min-w-0 flex flex-col justify-between gap-2 rounded-md border p-2.5 text-left transition-colors",
                                     active
                                         ? "border-role-gold bg-role-gold/10"
-                                        : "border-white/8 bg-surface-0 hover:border-white/20 hover:bg-white/[0.03]"
+                                        : "border-white/8 bg-surface-0 hover:border-white/20 hover:bg-white/3"
                                 )}
                             >
                                 <div className="flex items-start justify-between gap-1.5">
@@ -192,7 +224,7 @@ export function BuildPath({ builds }: { builds: HeroBuild[] }) {
                                         {patchTag && (
                                             <span
                                                 title={item.patchNote}
-                                                className="rounded-sm bg-role-gold/15 px-1 py-0.25 font-mono text-[8.5px] font-bold text-role-gold"
+                                                className="rounded-sm bg-role-gold/15 px-1 py-px font-mono text-[8.5px] font-bold text-role-gold"
                                             >
                                                 {patchTag}
                                             </span>
@@ -306,6 +338,11 @@ export function BuildPath({ builds }: { builds: HeroBuild[] }) {
                                 {inspectedItem.passiveDesc}
                             </p>
                         </div>
+
+                        <ItemRecipeTree
+                            itemSlug={inspectedItem.slug}
+                            category={inspectedItem.category}
+                        />
                     </div>
                 )}
             </div>

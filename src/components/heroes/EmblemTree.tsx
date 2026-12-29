@@ -11,18 +11,18 @@ export function EmblemTree({ emblem }: { emblem: HeroEmblemSetup }) {
 
     return (
         <section className="surface-panel overflow-hidden rounded-lg">
-            <div className="surface-header flex items-center justify-between gap-2 px-4 py-2.5">
+            <div className="surface-header flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5">
                 <div className="flex items-center gap-2 min-w-0">
                     <span
                         className="h-3.5 w-1 bg-role-jungle shrink-0"
                         aria-hidden="true"
                     />
-                    <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white truncate">
+                    <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white">
                         Emblem &amp; Battle Spell
                     </h2>
                 </div>
                 {matchedSet && (
-                    <span className="hidden xs:inline font-mono text-[10px] text-ink-muted truncate">
+                    <span className="hidden sm:inline font-mono text-[10px] text-ink-muted whitespace-nowrap">
                         {matchedSet.name}
                     </span>
                 )}

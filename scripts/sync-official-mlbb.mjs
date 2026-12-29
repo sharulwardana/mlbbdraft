@@ -169,22 +169,37 @@ async function downloadAsset(url, destBasePath) {
             ? "jpg"
             : "png";
 
+    // Prefer an already-downloaded local asset (prevents creating .jpg/.png duplicates).
+    for (const existingExt of [ext, "png", "jpg", "webp"]) {
+        const candidate = `${destBasePath}.${existingExt}`;
+        if (fs.existsSync(candidate)) {
+            return "/" + path.relative(path.resolve("public"), candidate).replace(/\\/g, "/");
+        }
+    }
+
     const fullPath = `${destBasePath}.${ext}`;
-    if (!fs.existsSync(fullPath)) {
-        try {
-            const res = await fetch(url, {
-                headers: {
-                    Referer: "https://www.mobilelegends.com/",
-                    "User-Agent": "Mozilla/5.0",
-                },
-            });
-            if (!res.ok) return null;
-            const buf = Buffer.from(await res.arrayBuffer());
-            if (buf.length < 100) return null;
-            fs.writeFileSync(fullPath, buf);
-        } catch {
+    const isSkillIcon = fullPath.includes(`${path.sep}skills${path.sep}`);
+    const maxBytes = isSkillIcon ? 350 * 1024 : 2 * 1024 * 1024;
+
+    try {
+        const res = await fetch(url, {
+            headers: {
+                Referer: "https://www.mobilelegends.com/",
+                "User-Agent": "Mozilla/5.0",
+            },
+        });
+        if (!res.ok) return null;
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length < 100) return null;
+        if (buf.length > maxBytes) {
+            console.warn(
+                `  [skip oversized asset] ${path.basename(fullPath)} (${(buf.length / 1024).toFixed(1)} KB > ${(maxBytes / 1024).toFixed(0)} KB)`
+            );
             return null;
         }
+        fs.writeFileSync(fullPath, buf);
+    } catch {
+        return null;
     }
 
     return "/" + path.relative(path.resolve("public"), fullPath).replace(/\\/g, "/");

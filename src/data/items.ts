@@ -769,9 +769,9 @@ export const ITEMS: Item[] = [
         category: "movement",
         price: 720,
         image: "/images/items/magic-shoes.png",
-        statsSummary: "+40 Movement Speed, +10% Cooldown Reduction",
+        statsSummary: "+40 Movement Speed, +10% Cooldown Reduction, +150 HP",
         passiveDesc: "Mempersingkat jeda penggunaan skill hero sejak early game.",
-        statTotals: { moveSpeed: 40, cdr: 10 },
+        statTotals: { moveSpeed: 40, cdr: 10, hp: 150 },
     },
     {
         slug: "arcane-boots",
@@ -779,10 +779,10 @@ export const ITEMS: Item[] = [
         category: "movement",
         price: 720,
         image: "/images/items/arcane-boots.png",
-        statsSummary: "+40 Movement Speed, +10 Magic PEN",
+        statsSummary: "+40 Movement Speed, +15 Magic Power, +10 Magic PEN",
         passiveDesc:
             "Memberikan penetrasi sihir tambahan untuk menembus Magic Defense musuh.",
-        statTotals: { moveSpeed: 40 },
+        statTotals: { moveSpeed: 40, magicPower: 15 },
     },
     {
         slug: "swift-boots",

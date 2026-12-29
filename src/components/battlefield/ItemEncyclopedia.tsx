@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, Footprints, Orbit, Search, Shield, Swords, X } from "lucide-react";
+import { BookOpen, ChevronDown, Footprints, Orbit, Search, Shield, Swords, X } from "lucide-react";
 import {
     ITEMS,
     ITEM_BLESSINGS,
     ITEM_MECHANIC_RULES,
 } from "@/data/items";
 import { ItemIcon } from "@/components/items/ItemIcon";
+import { ItemRecipeTree } from "@/components/items/ItemRecipeTree";
 import { GoldPrice } from "@/components/icons/GoldCoinIcon";
 import { cn } from "@/lib/utils";
 import { Item } from "@/types/mlbb";
@@ -29,14 +30,15 @@ export function ItemEncyclopedia({
 }) {
     const [query, setQuery] = useState(initialQuery);
     const [catFilter, setCatFilter] = useState<Item["category"] | "all">("all");
-    const [onlyPatch2223, setOnlyPatch2223] = useState(false);
+    const [onlyAdjusted, setOnlyAdjusted] = useState(false);
     const [showRules, setShowRules] = useState(false);
+    const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
 
     const filteredItems = useMemo(() => {
         const q = query.trim().toLowerCase();
         return ITEMS.filter((item) => {
             if (catFilter !== "all" && item.category !== catFilter) return false;
-            if (onlyPatch2223 && !item.patchNote) return false;
+            if (onlyAdjusted && !item.patchNote) return false;
             if (!q) return true;
             return (
                 item.name.toLowerCase().includes(q) ||
@@ -48,7 +50,7 @@ export function ItemEncyclopedia({
                 (item.bestAgainst && item.bestAgainst.toLowerCase().includes(q))
             );
         });
-    }, [query, catFilter, onlyPatch2223]);
+    }, [query, catFilter, onlyAdjusted]);
 
     const roamBlessings = ITEM_BLESSINGS.filter((b) => b.type === "roam");
     const jungleBlessings = ITEM_BLESSINGS.filter((b) => b.type === "jungle");
@@ -125,15 +127,16 @@ export function ItemEncyclopedia({
                         <div className="flex items-center gap-2 shrink-0">
                             <button
                                 type="button"
-                                onClick={() => setOnlyPatch2223((v) => !v)}
+                                aria-pressed={onlyAdjusted}
+                                onClick={() => setOnlyAdjusted((v) => !v)}
                                 className={cn(
                                     "inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase transition shrink-0",
-                                    onlyPatch2223
+                                    onlyAdjusted
                                         ? "border-role-gold/50 bg-role-gold/15 text-role-gold"
                                         : "border-white/10 bg-surface-0 text-ink-muted hover:text-white"
                                 )}
                             >
-                                <span className={cn("h-1.5 w-1.5 rounded-full", onlyPatch2223 ? "bg-role-gold" : "bg-ink-muted/60")} aria-hidden="true" />
+                                <span className={cn("h-1.5 w-1.5 rounded-full", onlyAdjusted ? "bg-role-gold" : "bg-ink-muted/60")} aria-hidden="true" />
                                 <span>Diubah</span>
                             </button>
 
@@ -176,8 +179,10 @@ export function ItemEncyclopedia({
                     Item tidak ditemukan untuk &ldquo;{query}&rdquo;.
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 4k:grid-cols-4 gap-3">
-                    {filteredItems.map((item) => (
+                <div className="grid grid-cols-1 items-start md:grid-cols-2 2xl:grid-cols-3 4k:grid-cols-4 gap-3">
+                    {filteredItems.map((item) => {
+                        const isRecipeOpen = expandedSlug === item.slug;
+                        return (
                         <article
                             key={item.slug}
                             className={cn(
@@ -243,13 +248,52 @@ export function ItemEncyclopedia({
                                 </div>
                             </div>
 
-                            {item.bestAgainst && (
-                                <p className="border-t border-white/8 pt-2 font-mono text-[10px] text-[#8a94a6] truncate">
-                                    COUNTER: {item.bestAgainst}
-                                </p>
-                            )}
+                            <div className="space-y-2 border-t border-white/8 pt-2">
+                                <div className="flex items-center justify-between gap-2 min-w-0">
+                                    {item.bestAgainst ? (
+                                        <p className="font-mono text-[10px] text-[#8a94a6] truncate min-w-0">
+                                            COUNTER: {item.bestAgainst}
+                                        </p>
+                                    ) : (
+                                        <span />
+                                    )}
+                                    <button
+                                        type="button"
+                                        aria-expanded={isRecipeOpen}
+                                        onClick={() =>
+                                            setExpandedSlug((prev) =>
+                                                prev === item.slug ? null : item.slug
+                                            )
+                                        }
+                                        className={cn(
+                                            "inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase transition-colors shrink-0",
+                                            isRecipeOpen
+                                                ? "border-role-gold/45 bg-role-gold/12 text-role-gold"
+                                                : "border-white/10 bg-surface-0 text-ink-muted hover:border-white/25 hover:text-white"
+                                        )}
+                                    >
+                                        <span>Resep</span>
+                                        <ChevronDown
+                                            className={cn(
+                                                "h-3 w-3 transition-transform",
+                                                isRecipeOpen && "rotate-180"
+                                            )}
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </div>
+
+                                {isRecipeOpen && (
+                                    <ItemRecipeTree
+                                        itemSlug={item.slug}
+                                        category={item.category}
+                                        compact
+                                    />
+                                )}
+                            </div>
                         </article>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
 
