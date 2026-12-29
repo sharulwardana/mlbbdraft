@@ -194,6 +194,7 @@ export interface EnemyThreatSummary {
     physicalCount: number;
     magicCount: number;
     heavyCCCount: number;
+    suppressCount?: number;
     diveCount: number;
     tankyCount: number;
     sustainCount: number;

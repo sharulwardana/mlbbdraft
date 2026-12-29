@@ -4,15 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Ban, Check, RefreshCw, RotateCcw, Search, X } from "lucide-react";
 import {
-    DEFAULT_META_RANK,
-    HEROES,
-    HERO_MAP,
+    HEROES_LITE as HEROES,
+    HERO_LITE_MAP as HERO_MAP,
     type HeroRankStats,
     computeTierFromLiveStats,
-} from "@/data/heroes";
+} from "@/data/heroes-lite";
 import { useLiveMetaStats } from "@/hooks/useLiveMetaStats";
 import { ROLE_LIST, ROLE_META } from "@/data/emblems";
-import { getPriorityBans } from "@/lib/draft-engine";
 import { useDraftStore } from "@/store/useDraftStore";
 import { LaneIcon } from "@/components/icons/LaneIcons";
 import { HeroAvatar, RolePill, TierBadge } from "@/components/heroes/HeroAvatar";
@@ -24,16 +22,22 @@ export function BanPriorityBoard() {
     const [roleFilter, setRoleFilter] = useState<LaneRole | "all">("all");
     const [searchQuery, setSearchQuery] = useState("");
     const { bannedSlugs, toggleBannedHero, resetDraft } = useDraftStore();
-    const { rankStats, source: metaSource, isRefreshing, refresh } = useLiveMetaStats();
+    const {
+        rankStats,
+        defaultRank: liveDefaultRank,
+        source: metaSource,
+        isRefreshing,
+        refresh,
+    } = useLiveMetaStats();
 
     const liveStatsOverride = useMemo(() => {
         const flat: Partial<Record<string, HeroRankStats>> = {};
         for (const [slug, map] of Object.entries(rankStats)) {
-            const s = map[DEFAULT_META_RANK];
+            const s = map[liveDefaultRank];
             if (s && s.winRate > 0 && s.winRate < 100) flat[slug] = s;
         }
         return flat;
-    }, [rankStats]);
+    }, [rankStats, liveDefaultRank]);
 
     const isBanFull = bannedSlugs.length >= 10;
     const isSearching = searchQuery.trim().length > 0;
@@ -41,7 +45,24 @@ export function BanPriorityBoard() {
     const displayedHeroes = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) {
-            return getPriorityBans(roleFilter, liveStatsOverride).slice(0, 25);
+            return HEROES.filter(
+                (h) => roleFilter === "all" || h.roles.includes(roleFilter)
+            )
+                .map((hero) => {
+                    const ov = liveStatsOverride[hero.slug];
+                    if (!ov) return hero;
+                    return {
+                        ...hero,
+                        stats: { ...hero.stats, ...ov },
+                        tier: computeTierFromLiveStats(ov.winRate, ov.banRate, hero.tier, ov.pickRate),
+                    };
+                })
+                .sort((a, b) => {
+                    const scoreA = a.stats.banRate + (a.tier === "S+" ? 22 : 0);
+                    const scoreB = b.stats.banRate + (b.tier === "S+" ? 22 : 0);
+                    return scoreB - scoreA;
+                })
+                .slice(0, 25);
         }
 
         return HEROES.filter((hero) => {

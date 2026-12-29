@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, X } from "lucide-react";
-import { HEROES, SYNC_INFO, TIER_ORDER } from "@/data/heroes";
+import { HEROES_LITE as HEROES, type HeroSummary, SYNC_INFO, TIER_ORDER } from "@/data/heroes-lite";
 import { HERO_PORTRAITS } from "@/data/hero-portraits";
 import { ROLE_LIST, ROLE_META } from "@/data/emblems";
 import { LaneIcon } from "@/components/icons/LaneIcons";
@@ -11,7 +11,7 @@ import { TierBadge } from "@/components/heroes/HeroAvatar";
 import { PatchBadge } from "@/components/heroes/PatchBadge";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { cn } from "@/lib/utils";
-import { Hero, HeroClass, LaneRole } from "@/types/mlbb";
+import { HeroClass, LaneRole } from "@/types/mlbb";
 
 const CLASSES: (HeroClass | "all")[] = [
     "all",
@@ -25,7 +25,7 @@ const CLASSES: (HeroClass | "all")[] = [
 
 type SortKey = "tier" | "winRate" | "banRate" | "name" | "newest";
 
-function RosterCard({ hero }: { hero: Hero }) {
+function RosterCard({ hero }: { hero: HeroSummary }) {
     const [imgFailed, setImgFailed] = useState(false);
     const src = hero.image ?? HERO_PORTRAITS[hero.slug];
     const primaryRole = hero.roles[0];

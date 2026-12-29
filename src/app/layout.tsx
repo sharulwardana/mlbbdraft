@@ -68,7 +68,7 @@ export const metadata: Metadata = {
     description: `Statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list lintas rank, simulasi draft counter 5v5, build item, emblem, dan peta Sanctum Island.`,
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: `MLBBDRAFT — MLBB Patch ${SYNC_INFO.patchVersion} Meta & Draft 5v5`,
     description: `Statistik meta Mobile Legends Patch ${SYNC_INFO.patchVersion}, tier list, dan kalkulator draft counter 5v5.`,
   },

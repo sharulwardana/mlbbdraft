@@ -12,7 +12,7 @@ import {
     YAxis,
 } from "recharts";
 import { TrendingUp, Users } from "lucide-react";
-import { HERO_MAP } from "@/data/heroes";
+import { HERO_LITE_MAP as HERO_MAP } from "@/data/heroes-lite";
 import { HeroAvatar, RolePill, TierBadge } from "@/components/heroes/HeroAvatar";
 import { Hero } from "@/types/mlbb";
 
@@ -30,6 +30,9 @@ export function HeroAnalyticsPanel({ hero }: { hero: Hero }) {
     );
     const usingCrossLane = crossLaneSynergies.length >= 2;
     const synergies = (usingCrossLane ? crossLaneSynergies : rawSynergies).slice(0, 4);
+    const hasSameLaneFallback =
+        !usingCrossLane &&
+        synergies.some(({ ally }) => ally.roles.some((r) => hero.roles.includes(r)));
 
     if (durationData.length === 0 && synergies.length === 0) return null;
 
@@ -128,24 +131,34 @@ export function HeroAnalyticsPanel({ hero }: { hero: Hero }) {
             {/* Best Teammate Synergies (faithful to API Glory+ data) */}
             {synergies.length > 0 && (
                 <div className="surface-panel overflow-hidden rounded-lg md:col-span-5">
-                    <div className="surface-header flex items-center justify-between gap-2 px-4 py-2.5">
+                    <div className="surface-header flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-2.5">
                         <div className="flex items-center gap-2 min-w-0">
                             <Users className="h-4 w-4 text-role-roam shrink-0" />
-                            <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white truncate">
+                            <h2 className="font-display text-sm xs:text-base font-bold uppercase tracking-wider text-white">
                                 Rekan Sinergi Tertinggi
                             </h2>
                         </div>
                         <span className="font-mono text-[10px] text-ink-muted shrink-0">
-                            {usingCrossLane ? "API GLORY+ · BEDA LANE" : "API GLORY+"}
+                            {usingCrossLane
+                                ? "API GLORY+ · BEDA LANE"
+                                : hasSameLaneFallback
+                                    ? "API GLORY+ · SAMPEL MENTAH"
+                                    : "API GLORY+"}
                         </span>
                     </div>
 
-                    <div className="divide-y divide-white/[0.06]">
+                    {hasSameLaneFallback && (
+                        <p className="border-b border-white/6 bg-surface-0/60 px-3.5 py-2 text-[11px] text-ink-muted leading-snug">
+                            API menampilkan pasangan se-lane (sampel terbatas), bukan jaminan combo dual-lane ideal.
+                        </p>
+                    )}
+
+                    <div className="divide-y divide-white/6">
                         {synergies.map(({ ally, winRate, delta }) => (
                             <Link
                                 key={ally.slug}
                                 href={`/heroes/${ally.slug}`}
-                                className="group flex items-center justify-between gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-white/[0.03]"
+                                className="group flex items-center justify-between gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-white/3"
                             >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <HeroAvatar hero={ally} size="sm" />

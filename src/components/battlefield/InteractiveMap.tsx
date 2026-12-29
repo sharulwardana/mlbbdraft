@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, ChevronRight, HelpCircle, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, HelpCircle, X } from "lucide-react";
 import {
     ANNUAL_MAP_CHANGES,
     BATTLEFIELD_ADJUSTMENTS,
@@ -226,14 +226,17 @@ export function InteractiveMap() {
     const [showAdjustments, setShowAdjustments] = useState<boolean>(false);
     const [detailTab, setDetailTab] = useState<DossierTabKey>("detail");
     const stripRef = useRef<HTMLDivElement | null>(null);
+    const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
     const [canScrollRight, setCanScrollRight] = useState<boolean>(false);
 
     const syncStripCue = useCallback(() => {
         const el = stripRef.current;
         if (!el) {
+            setCanScrollLeft(false);
             setCanScrollRight(false);
             return;
         }
+        setCanScrollLeft(el.scrollLeft > 4);
         setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
     }, []);
 
@@ -598,10 +601,26 @@ export function InteractiveMap() {
                         {/* Horizontal Quick Selector Strip — menjaga tinggi panel kanan tetap sejajar peta */}
                         {!activeAnnual && (
                             <div className="relative border-t border-white/8 bg-surface-0/75 px-3 py-2">
+                                {canScrollLeft && (
+                                    <button
+                                        type="button"
+                                        aria-label="Geser daftar titik peta ke kiri"
+                                        onClick={() =>
+                                            stripRef.current?.scrollBy({ left: -180, behavior: "smooth" })
+                                        }
+                                        className="absolute left-0 inset-y-0 z-10 flex items-center bg-linear-to-r from-surface-0 via-surface-0/95 to-transparent pr-6 pl-2 text-ink-secondary hover:text-role-gold transition-colors"
+                                    >
+                                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                                    </button>
+                                )}
                                 <div
                                     ref={stripRef}
                                     onScroll={syncStripCue}
-                                    className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-7"
+                                    className={cn(
+                                        "flex items-center gap-1.5 overflow-x-auto no-scrollbar transition-[padding]",
+                                        canScrollLeft && "pl-7",
+                                        canScrollRight && "pr-7"
+                                    )}
                                 >
                                     {visibleNodes.map((node) => {
                                         const selected = node.id === activeNode.id;

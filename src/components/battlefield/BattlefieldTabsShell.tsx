@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ITEMS } from "@/data/items";
-import { SYNC_INFO } from "@/data/heroes";
+import { SYNC_INFO } from "@/data/heroes-lite";
 import { InteractiveMap } from "@/components/battlefield/InteractiveMap";
 import { PatchNotesList } from "@/components/battlefield/PatchNotesList";
 import { ItemEncyclopedia } from "@/components/battlefield/ItemEncyclopedia";

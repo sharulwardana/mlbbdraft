@@ -13,7 +13,7 @@ import {
     Swords,
     Trophy,
 } from "lucide-react";
-import { SYNC_INFO } from "@/data/heroes";
+import { SYNC_INFO } from "@/data/heroes-lite";
 import { cn } from "@/lib/utils";
 
 const GlobalSearch = dynamic(

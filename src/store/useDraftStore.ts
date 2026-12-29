@@ -36,6 +36,7 @@ interface DraftState {
     allySlugs: string[];
     enemySlugs: string[];
     bannedSlugs: string[];
+    enemyLaneOverrides: Partial<Record<string, LaneRole>>;
     setSelectedRole: (role: LaneRole) => void;
     setPartyMode: (mode: PartyMode) => void;
     setPickSide: (side: PickSide) => void;
@@ -45,7 +46,9 @@ interface DraftState {
     toggleEnemyHero: (slug: string) => void;
     removeEnemyHero: (slug: string) => void;
     toggleBannedHero: (slug: string) => void;
-    hydrateDraft: (snapshot: Partial<Pick<DraftState, "selectedRole" | "partyMode" | "pickSide" | "pickSlot" | "allySlugs" | "enemySlugs" | "bannedSlugs">>) => void;
+    setEnemyLaneOverride: (slug: string, role: LaneRole) => void;
+    clearEnemyLaneOverrides: () => void;
+    hydrateDraft: (snapshot: Partial<Pick<DraftState, "selectedRole" | "partyMode" | "pickSide" | "pickSlot" | "allySlugs" | "enemySlugs" | "bannedSlugs" | "enemyLaneOverrides">>) => void;
     resetDraft: () => void;
 }
 
@@ -59,6 +62,7 @@ export const useDraftStore = create<DraftState>()(
             allySlugs: [],
             enemySlugs: [],
             bannedSlugs: [],
+            enemyLaneOverrides: {},
 
             setSelectedRole: (role) => set({ selectedRole: role }),
             setPartyMode: (mode) => set({ partyMode: mode }),
@@ -97,8 +101,11 @@ export const useDraftStore = create<DraftState>()(
             toggleEnemyHero: (slug) =>
                 set((state) => {
                     if (state.enemySlugs.includes(slug)) {
+                        const nextOverrides = { ...state.enemyLaneOverrides };
+                        delete nextOverrides[slug];
                         return {
                             enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+                            enemyLaneOverrides: nextOverrides,
                         };
                     }
                     if (state.enemySlugs.length >= 5) {
@@ -121,9 +128,14 @@ export const useDraftStore = create<DraftState>()(
                 }),
 
             removeEnemyHero: (slug) =>
-                set((state) => ({
-                    enemySlugs: state.enemySlugs.filter((s) => s !== slug),
-                })),
+                set((state) => {
+                    const nextOverrides = { ...state.enemyLaneOverrides };
+                    delete nextOverrides[slug];
+                    return {
+                        enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+                        enemyLaneOverrides: nextOverrides,
+                    };
+                }),
 
             toggleBannedHero: (slug) =>
                 set((state) => {
@@ -135,12 +147,31 @@ export const useDraftStore = create<DraftState>()(
                     if (state.bannedSlugs.length >= 10) {
                         return state;
                     }
+                    const nextOverrides = { ...state.enemyLaneOverrides };
+                    delete nextOverrides[slug];
                     return {
                         bannedSlugs: [...state.bannedSlugs, slug],
                         allySlugs: state.allySlugs.filter((s) => s !== slug),
                         enemySlugs: state.enemySlugs.filter((s) => s !== slug),
+                        enemyLaneOverrides: nextOverrides,
                     };
                 }),
+
+            setEnemyLaneOverride: (slug, role) =>
+                set((state) => {
+                    const updated: Partial<Record<string, LaneRole>> = {
+                        ...state.enemyLaneOverrides,
+                    };
+                    for (const [otherSlug, otherRole] of Object.entries(updated)) {
+                        if (otherSlug !== slug && otherRole === role) {
+                            delete updated[otherSlug];
+                        }
+                    }
+                    updated[slug] = role;
+                    return { enemyLaneOverrides: updated };
+                }),
+
+            clearEnemyLaneOverrides: () => set({ enemyLaneOverrides: {} }),
 
             hydrateDraft: (snapshot) =>
                 set((state) => ({
@@ -151,6 +182,7 @@ export const useDraftStore = create<DraftState>()(
                     allySlugs: snapshot.allySlugs ?? state.allySlugs,
                     enemySlugs: snapshot.enemySlugs ?? state.enemySlugs,
                     bannedSlugs: snapshot.bannedSlugs ?? state.bannedSlugs,
+                    enemyLaneOverrides: snapshot.enemyLaneOverrides ?? state.enemyLaneOverrides,
                 })),
 
             resetDraft: () =>
@@ -158,6 +190,7 @@ export const useDraftStore = create<DraftState>()(
                     allySlugs: [],
                     enemySlugs: [],
                     bannedSlugs: [],
+                    enemyLaneOverrides: {},
                     pickSlot: "mid",
                 }),
         }),
@@ -173,6 +206,7 @@ export const useDraftStore = create<DraftState>()(
                 allySlugs: state.allySlugs,
                 enemySlugs: state.enemySlugs,
                 bannedSlugs: state.bannedSlugs,
+                enemyLaneOverrides: state.enemyLaneOverrides,
             }),
         }
     )

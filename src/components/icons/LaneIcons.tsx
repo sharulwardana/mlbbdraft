@@ -1,13 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import officialSync from "@/data/official-sync.json";
 import { cn } from "@/lib/utils";
 import { LaneRole } from "@/types/mlbb";
-
-const OFFICIAL_LANES = (officialSync.lanes ?? {}) as Partial<
-    Record<LaneRole, string>
->;
 
 function LaneFallbackSvg({
     role,
@@ -63,12 +58,10 @@ function LaneIconImg({
     className: string;
 }) {
     const candidates = useMemo(() => {
-        const list = [
+        return [
             `/images/lanes/${role}-official.png`,
             `/images/lanes/${role}.png`,
-            OFFICIAL_LANES[role] ?? null,
-        ].filter((v): v is string => Boolean(v));
-        return [...new Set(list)];
+        ];
     }, [role]);
 
     const [candidateIdx, setCandidateIdx] = useState(0);

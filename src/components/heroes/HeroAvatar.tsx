@@ -104,13 +104,18 @@ export function RolePill({
     );
 }
 
+export type HeroAvatarData = Pick<
+    Hero,
+    "slug" | "name" | "image" | "accentColor" | "tier"
+>;
+
 export function HeroAvatar({
     hero,
     size = "md",
     showTier = false,
     className,
 }: {
-    hero: Hero;
+    hero: HeroAvatarData;
     size?: "xs" | "sm" | "md" | "lg" | "xl";
     showTier?: boolean;
     className?: string;

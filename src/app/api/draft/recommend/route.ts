@@ -1,15 +1,19 @@
 import {
-    DEFAULT_META_RANK,
     HERO_MAP,
     type HeroRankStats,
     SYNC_INFO,
 } from "@/data/heroes";
 import {
+    analyzeDraftMatchup,
     analyzeEnemyComposition,
+    evaluateLaneMatchup1v1,
+    generateCounterBuildForDraft,
+    hasUnpurifiableCc,
     inferEnemyLaneAssignments,
     recommendDraftPicks,
 } from "@/lib/draft-engine";
 import { extractBracketStats, getLiveMetaSnapshot } from "@/lib/live-meta-cache";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { LaneRole, PartyMode, PickSide, PickSlot } from "@/types/mlbb";
 
 const VALID_ROLES = new Set<LaneRole>(["gold", "exp", "mid", "jungle", "roam"]);
@@ -44,6 +48,21 @@ function parseSlugList(
 }
 
 export async function POST(request: Request) {
+    const ip = getClientIp(request);
+    const rl = await checkRateLimit(`draft:${ip}`, 120, 60);
+    if (!rl.allowed) {
+        return Response.json(
+            { error: "Terlalu banyak permintaan rekomendasi draft. Coba lagi sebentar." },
+            {
+                status: 429,
+                headers: {
+                    "Retry-After": String(rl.retryAfterSeconds),
+                    "Cache-Control": "no-store",
+                },
+            }
+        );
+    }
+
     let body: unknown;
     try {
         body = await request.json();
@@ -113,12 +132,18 @@ export async function POST(request: Request) {
     const liveSnapshot = await getLiveMetaSnapshot(false);
     const liveBracketStats: Record<string, HeroRankStats> = extractBracketStats(
         liveSnapshot.rankStats,
-        DEFAULT_META_RANK
+        liveSnapshot.defaultRank
     );
 
+    const enemyHeroes = enemyRes.slugs.map((s) => HERO_MAP[s]).filter((h) => Boolean(h));
+    const allyHeroes = allyRes.slugs.map((s) => HERO_MAP[s]).filter((h) => Boolean(h));
     const threats = analyzeEnemyComposition(enemyRes.slugs);
+    const suppressSlugs = enemyHeroes
+        .filter((enemy) => hasUnpurifiableCc(enemy))
+        .map((enemy) => enemy.slug);
     const laneAssignments = inferEnemyLaneAssignments(enemyRes.slugs, enemyLaneOverrides);
-    const recommendations = recommendDraftPicks({
+    const directLaneEnemy = laneAssignments.byRole[userRole]?.hero;
+    const allRecs = recommendDraftPicks({
         userRole,
         enemySlugs: enemyRes.slugs,
         allySlugs: allyRes.slugs,
@@ -128,22 +153,65 @@ export async function POST(request: Request) {
         pickSlot,
         enemyLaneOverrides,
         statsOverride: liveBracketStats,
-    })
+    });
+    const matchupAnalysis = analyzeDraftMatchup(
+        allyRes.slugs,
+        enemyRes.slugs,
+        allRecs[0]?.hero.slug
+    );
+    const recommendations = allRecs
         .slice(0, limitRaw)
-        .map((rec) => ({
-            heroSlug: rec.hero.slug,
-            heroName: rec.hero.name,
-            tier: rec.hero.tier,
-            score: rec.score,
-            matchRating: rec.matchRating,
-            tagBadge: rec.tagBadge,
-            draftTip: rec.draftTip,
-            reasons: rec.reasons,
-            risks: rec.risks,
-            recommendedSpell: rec.recommendedSpell,
-            spellReason: rec.spellReason,
-            situationalItems: rec.situationalItems,
-        }));
+        .map((rec) => {
+            const plan = generateCounterBuildForDraft(
+                rec.hero,
+                enemyHeroes,
+                userRole,
+                allyHeroes,
+                directLaneEnemy
+            );
+            const lane1v1 = directLaneEnemy
+                ? evaluateLaneMatchup1v1(rec.hero, directLaneEnemy, userRole)
+                : null;
+            return {
+                heroSlug: rec.hero.slug,
+                heroName: rec.hero.name,
+                tier: rec.hero.tier,
+                score: rec.score,
+                matchRating: rec.matchRating,
+                tagBadge: rec.tagBadge,
+                draftTip: rec.draftTip,
+                reasons: rec.reasons,
+                risks: rec.risks,
+                recommendedSpell: plan.battleSpell.spell,
+                spellReason: plan.battleSpell.reason,
+                recommendedEmblem: {
+                    ...plan.recommendedEmblem,
+                    baseMainEmblem: rec.hero.emblem.mainEmblem,
+                    baseTalents: [...rec.hero.emblem.talents] as [string, string, string],
+                    baseNote: rec.hero.emblem.note,
+                },
+                recommendedBuild: {
+                    itemSlugs: plan.itemSlugs,
+                    swappedIn: plan.swappedIn,
+                    reserveItems: plan.reserveItems,
+                    roamBlessing: plan.roamBlessing,
+                    emblemTweaks: plan.emblemTweaks,
+                },
+                laneMatchup: lane1v1
+                    ? {
+                        opponentSlug: lane1v1.opponent.slug,
+                        opponentName: lane1v1.opponent.name,
+                        role: lane1v1.role,
+                        verdict: lane1v1.verdict,
+                        scoreDelta: lane1v1.scoreDelta,
+                        earlyDiff: lane1v1.earlyDiff,
+                        headline: lane1v1.headline,
+                        tip: lane1v1.tip,
+                    }
+                    : null,
+                situationalItems: rec.situationalItems,
+            };
+        });
 
     return Response.json(
         {
@@ -151,7 +219,7 @@ export async function POST(request: Request) {
                 patchVersion: SYNC_INFO.patchVersion,
                 dataSource: liveSnapshot.source,
                 syncedAt: liveSnapshot.syncedAt,
-                rankBasis: DEFAULT_META_RANK,
+                rankBasis: liveSnapshot.defaultRank,
                 userRole,
                 partyMode,
                 pickSide,
@@ -159,12 +227,20 @@ export async function POST(request: Request) {
                 returned: recommendations.length,
             },
             threats,
+            suppressSlugs,
             laneAssignments: Object.fromEntries(
                 Object.entries(laneAssignments.bySlug).map(([slug, info]) => [
                     slug,
-                    { role: info.role, isManual: info.isManual, possibleRoles: info.possibleRoles },
+                    {
+                        role: info.role,
+                        isManual: info.isManual,
+                        isFlex: info.isFlex,
+                        isOffRole: info.isOffRole,
+                        possibleRoles: info.possibleRoles,
+                    },
                 ])
             ),
+            matchupAnalysis,
             recommendations,
         },
         {

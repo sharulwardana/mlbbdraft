@@ -1,15 +1,14 @@
 import type { NextRequest } from "next/server";
 import {
-    DEFAULT_META_RANK,
     HEROES,
-    HERO_RANK_STATS,
-    RANK_BRACKET_HEALTH,
     RANK_BRACKET_ORDER,
     type RankBracket,
     SYNC_INFO,
     TIER_ORDER,
     computeTierFromLiveStats,
 } from "@/data/heroes";
+import { computeRankHealth } from "@/data/heroes-lite";
+import { getLiveMetaSnapshot } from "@/lib/live-meta-cache";
 import { LaneRole, TierRank } from "@/types/mlbb";
 
 const VALID_ROLES = new Set<LaneRole>(["gold", "exp", "mid", "jungle", "roam"]);
@@ -22,7 +21,9 @@ export async function GET(request: NextRequest) {
 
     const roleParam = searchParams.get("role");
     const tierParam = searchParams.get("tier");
-    const rankParam = (searchParams.get("rank") ?? DEFAULT_META_RANK) as RankBracket;
+    const liveSnapshot = await getLiveMetaSnapshot(false);
+    const activeHealth = computeRankHealth(liveSnapshot.rankStats);
+    const rankParam = (searchParams.get("rank") ?? liveSnapshot.defaultRank) as RankBracket;
     const queryParam = (searchParams.get("q") ?? "").trim().slice(0, 80).toLowerCase();
     const sortParam = searchParams.get("sort") ?? "winRate";
     const orderParam = searchParams.get("order") ?? (sortParam === "name" ? "asc" : "desc");
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest) {
     }
 
     const mapped = HEROES.map((hero) => {
-        const rankStats = HERO_RANK_STATS[hero.slug]?.[rankParam];
+        const rankStats = liveSnapshot.rankStats[hero.slug]?.[rankParam];
         const stats = rankStats
             ? {
                   winRate: rankStats.winRate,
@@ -133,10 +134,11 @@ export async function GET(request: NextRequest) {
         {
             meta: {
                 patchVersion: SYNC_INFO.patchVersion,
-                syncedAt: SYNC_INFO.syncedAt ?? null,
+                dataSource: liveSnapshot.source,
+                syncedAt: liveSnapshot.syncedAt ?? null,
                 rank: rankParam,
-                defaultRank: DEFAULT_META_RANK,
-                lowSample: RANK_BRACKET_HEALTH[rankParam].isLowSample,
+                defaultRank: liveSnapshot.defaultRank,
+                lowSample: activeHealth[rankParam].isLowSample,
                 total: filtered.length,
                 returned: data.length,
             },
@@ -144,7 +146,7 @@ export async function GET(request: NextRequest) {
         },
         {
             headers: {
-                "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+                "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
             },
         }
     );

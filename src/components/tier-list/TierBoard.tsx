@@ -7,8 +7,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { LayoutGrid, RefreshCw, Search, Table2, X } from "lucide-react";
 import {
     DEFAULT_META_RANK,
-    HEROES,
-    HERO_MAP,
+    HEROES_LITE as HEROES,
+    HERO_LITE_MAP as HERO_MAP,
+    type HeroSummary,
     RANK_BRACKET_HEALTH,
     RANK_BRACKET_META,
     RANK_BRACKET_ORDER,
@@ -16,7 +17,7 @@ import {
     SYNC_INFO,
     TIER_ORDER,
     computeTierFromLiveStats,
-} from "@/data/heroes";
+} from "@/data/heroes-lite";
 import { useLiveMetaStats } from "@/hooks/useLiveMetaStats";
 import { HERO_PORTRAITS } from "@/data/hero-portraits";
 import { ROLE_LIST, ROLE_META } from "@/data/emblems";
@@ -30,7 +31,7 @@ import {
 import { PatchBadge } from "@/components/heroes/PatchBadge";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { cn } from "@/lib/utils";
-import { Hero, HeroClass, LaneRole } from "@/types/mlbb";
+import { HeroClass, LaneRole } from "@/types/mlbb";
 
 const HERO_CLASSES: (HeroClass | "all")[] = [
     "all",
@@ -42,22 +43,14 @@ const HERO_CLASSES: (HeroClass | "all")[] = [
     "Support",
 ];
 
-function getQuickCounters(hero: Hero): Hero[] {
-    const direct = hero.counters.weakAgainst
-        .map((ref) => HERO_MAP[ref.heroSlug])
-        .filter((h): h is Hero => Boolean(h));
-    if (direct.length > 0) return direct.slice(0, 3);
-
-    return HEROES.filter(
-        (other) =>
-            other.slug !== hero.slug &&
-            other.tags.some((tag) => hero.weakAgainstTags.includes(tag))
-    )
-        .sort((a, b) => b.stats.winRate - a.stats.winRate)
+function getQuickCounters(hero: HeroSummary): HeroSummary[] {
+    return hero.topWeakAgainst
+        .map((slug) => HERO_MAP[slug])
+        .filter((h): h is HeroSummary => Boolean(h))
         .slice(0, 3);
 }
 
-function PortraitTile({ hero }: { hero: Hero }) {
+function PortraitTile({ hero }: { hero: HeroSummary }) {
     const [imgFailed, setImgFailed] = useState(false);
     const src = hero.image ?? HERO_PORTRAITS[hero.slug];
     const primaryRole = hero.roles[0];
@@ -159,9 +152,16 @@ export function TierBoard() {
     const [search, setSearch] = useState("");
     const [viewMode, setViewMode] = useState<"matrix" | "table">("matrix");
 
-    const { rankStats, source: metaSource, isRefreshing, refresh } = useLiveMetaStats();
+    const {
+        rankStats,
+        defaultRank: liveDefaultRank,
+        rankHealth: liveRankHealth,
+        source: metaSource,
+        isRefreshing,
+        refresh,
+    } = useLiveMetaStats();
     const activeRankMeta = RANK_BRACKET_META[rankBracket];
-    const activeRankHealth = RANK_BRACKET_HEALTH[rankBracket];
+    const activeRankHealth = liveRankHealth[rankBracket] ?? RANK_BRACKET_HEALTH[rankBracket];
 
     const rankedHeroes = useMemo(() => {
         return HEROES.map((hero) => {
@@ -219,10 +219,10 @@ export function TierBoard() {
                     </p>
                     <button
                         type="button"
-                        onClick={() => setRankBracket(DEFAULT_META_RANK)}
+                        onClick={() => setRankBracket(liveDefaultRank)}
                         className="self-start sm:self-auto rounded border border-role-gold/50 bg-role-gold/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-role-gold hover:bg-role-gold hover:text-[#090a0d] transition-colors shrink-0"
                     >
-                        Gunakan {RANK_BRACKET_META[DEFAULT_META_RANK].shortLabel}
+                        Gunakan {RANK_BRACKET_META[liveDefaultRank].shortLabel}
                     </button>
                 </div>
             )}

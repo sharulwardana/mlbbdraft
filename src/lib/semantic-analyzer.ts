@@ -28,7 +28,7 @@ export type ItemCapability =
 export interface IndexedItem {
     item: Item;
     capabilities: Set<ItemCapability>;
-    uniquePassiveGroup: string | null;
+    uniquePassiveGroups: Set<string>;
 }
 
 export interface HeroDNAProfile {
@@ -77,12 +77,22 @@ function buildItemIndex(): IndexedItem[] {
         const statsText = (item.statsSummary ?? "").toLowerCase();
         const combined = passiveText + " " + statsText;
         const caps = new Set<ItemCapability>();
-        let uniquePassiveGroup: string | null = null;
+        const uniquePassiveGroups = new Set<string>();
+
+        // 0. Deteksi otomatis seluruh grup Pasif Unik bernama (mis. Lifebane, Armor Buster, Impulse)
+        if (item.passiveName) {
+            for (const part of item.passiveName.split(/\s*&\s*/)) {
+                const normalized = part.trim().toLowerCase();
+                if (normalized === "lifebane" || normalized === "armor buster" || normalized === "impulse") {
+                    uniquePassiveGroups.add(normalized);
+                }
+            }
+        }
 
         // 1. Anti-Heal / Lifebane
         if (/lifebane|anti-heal|mengurangi.*(?:pemulihan|heal|shield|hp regen).*(?:40%|50%|60%)/i.test(passiveText)) {
             caps.add("anti-heal");
-            uniquePassiveGroup = "lifebane";
+            uniquePassiveGroups.add("lifebane");
         }
 
         // 2. Defense counters (khusus category: defense)
@@ -169,7 +179,7 @@ function buildItemIndex(): IndexedItem[] {
             }
         }
 
-        return { item, capabilities: caps, uniquePassiveGroup };
+        return { item, capabilities: caps, uniquePassiveGroups };
     });
 }
 
@@ -242,14 +252,21 @@ export function analyzeHeroDNA(hero: Hero): HeroDNAProfile {
 }
 
 /**
- * Cek apakah memasukkan candidateSlug akan menumpuk Pasif Unik non-stack (mis. 2 item Lifebane).
+ * Cek apakah memasukkan candidateSlug akan menumpuk Pasif Unik non-stack
+ * (Lifebane, Armor Buster, Impulse).
  */
 export function hasDuplicateUniquePassive(existingSlugs: string[], candidateSlug: string): boolean {
     const cand = INDEXED_ITEM_MAP[candidateSlug];
-    if (!cand?.uniquePassiveGroup) return false;
-    return existingSlugs.some(
-        (slug) => slug !== candidateSlug && INDEXED_ITEM_MAP[slug]?.uniquePassiveGroup === cand.uniquePassiveGroup
-    );
+    if (!cand || cand.uniquePassiveGroups.size === 0) return false;
+    return existingSlugs.some((slug) => {
+        if (slug === candidateSlug) return false;
+        const other = INDEXED_ITEM_MAP[slug];
+        if (!other || other.uniquePassiveGroups.size === 0) return false;
+        for (const group of cand.uniquePassiveGroups) {
+            if (other.uniquePassiveGroups.has(group)) return true;
+        }
+        return false;
+    });
 }
 
 /**
@@ -299,27 +316,51 @@ export function pickBestBootsForMatchup(opts: {
     isFrontliner: boolean;
 }): { slug: string; reason: string } | null {
     const { currentBootsSlug, threats, isFrontliner } = opts;
-    if (threats.heavyCcCount >= 2 || threats.magicCount >= 3) {
-        const resBoots = INDEXED_ITEMS.find((e) => e.capabilities.has("resilience-boots"))?.item;
+    const needsMagicResBoots = isFrontliner
+        ? threats.heavyCcCount >= 2 ||
+          threats.magicCount >= 2 ||
+          (threats.physicalCount === 0 && threats.magicCount >= 1)
+        : threats.heavyCcCount >= 3 ||
+          threats.magicCount >= 3 ||
+          (threats.physicalCount === 0 && threats.magicCount >= 1);
+
+    if (needsMagicResBoots) {
+        const resBoots =
+            INDEXED_ITEMS.find(
+                (e) => e.capabilities.has("resilience-boots") && e.capabilities.has("magic-def-boots")
+            )?.item ?? INDEXED_ITEMS.find((e) => e.capabilities.has("resilience-boots"))?.item;
         if (resBoots && resBoots.slug !== currentBootsSlug) {
+            const context =
+                threats.physicalCount === 0
+                    ? "Musuh 0 Physical (full Magic)"
+                    : `Musuh punya ${threats.heavyCcCount} CC berat / ${threats.magicCount} Magic`;
             return {
                 slug: resBoots.slug,
                 reason:
                     formatItemPassiveTag(resBoots) +
-                    " (Resilience kurangi CC non-Suppress/Displacement) Musuh punya " +
-                    threats.heavyCcCount +
-                    " CC berat / " +
-                    threats.magicCount +
-                    " Magic " +
+                    " (Resilience kurangi CC non-Suppress/Displacement) " +
+                    context +
+                    " " +
                     DASH +
                     " " +
                     summarizePassive(resBoots),
             };
         }
-    } else if (
-        (isFrontliner && (threats.atkSpeedCount >= 2 || threats.physSkillBurstCount >= 3 || threats.magicCount === 0)) ||
-        (currentBootsSlug === "tough-boots" && threats.magicCount === 0 && threats.heavyCcCount === 0 && threats.physicalCount >= 4)
-    ) {
+        return null;
+    }
+
+    const needsPhysBoots =
+        (isFrontliner &&
+            (threats.magicCount === 0 ||
+                (threats.physicalCount >= 4 && threats.heavyCcCount <= 1) ||
+                (threats.atkSpeedCount >= 2 && threats.heavyCcCount <= 1) ||
+                threats.physSkillBurstCount >= 3)) ||
+        (currentBootsSlug === "tough-boots" &&
+            threats.magicCount === 0 &&
+            threats.heavyCcCount <= 1 &&
+            threats.physicalCount >= 4);
+
+    if (needsPhysBoots) {
         const physBoots = INDEXED_ITEMS.find((e) => e.capabilities.has("phys-def-boots"))?.item;
         if (physBoots && physBoots.slug !== currentBootsSlug) {
             return {
@@ -485,21 +526,25 @@ export function pickBestItemForNeed(
     };
 }
 
-function findTalentByEffect(tier: 1 | 2 | 3, pattern: RegExp): EmblemTalent | undefined {
-    return EMBLEM_TALENTS.find(
-        (t) => t.tier === tier && pattern.test((t.name + " " + t.effect).toLowerCase())
-    );
+const TALENT_BY_SLUG = new Map<string, EmblemTalent>(
+    EMBLEM_TALENTS.map((t) => [t.slug, t])
+);
+
+const EMBLEM_SET_BY_ID = new Map<string, EmblemSet>(
+    EMBLEM_SETS.map((e) => [e.id, e])
+);
+
+function getTalentBySlug(slug: string): EmblemTalent | undefined {
+    return TALENT_BY_SLUG.get(slug);
 }
 
-function findEmblemSetByAttr(pattern: RegExp): EmblemSet | undefined {
-    return EMBLEM_SETS.find((e) =>
-        pattern.test((e.name + " " + e.roleFocus + " " + e.attributes.join(" ")).toLowerCase())
-    );
+function getEmblemSetById(id: string): EmblemSet | undefined {
+    return EMBLEM_SET_BY_ID.get(id);
 }
 
 /**
- * Menilai Main Emblem & Talent Tier 1-3 secara dinamis langsung dari EMBLEM_SETS & EMBLEM_TALENTS
- * dipadukan dengan Hero DNA (pasif/skill sendiri), 5 musuh, dan 4 rekan tim.
+ * Menilai Main Emblem & Talent Tier 1-3 secara deterministik berdasarkan slug resmi EMBLEM_SETS
+ * dan EMBLEM_TALENTS, dipadukan dengan Hero DNA (pasif/skill sendiri), 5 musuh, dan 4 rekan tim.
  */
 export function scoreDynamicEmblem5v5(opts: {
     hero: Hero;
@@ -538,8 +583,12 @@ export function scoreDynamicEmblem5v5(opts: {
         (a) => a.tags.includes("tanky-frontline") || a.classes.includes("Tank")
     );
     const isCritOrTrue = heroDNA.needsCrit || hero.damageType === "true";
+    const isSupportHealer =
+        hero.classes[0] === "Support" &&
+        hero.tags.includes("shield-heal") &&
+        !hero.tags.includes("tanky-frontline");
 
-    // 1. Adaptasi Main Emblem dari atribut asli EMBLEM_SETS (khusus skenario ekstrem 5v5)
+    // 1. Adaptasi Main Emblem dari ID resmi EMBLEM_SETS (skenario komposisi ekstrem 5v5)
     if (
         role === "exp" &&
         hero.classes.includes("Fighter") &&
@@ -548,7 +597,7 @@ export function scoreDynamicEmblem5v5(opts: {
         totalBurst >= 3 &&
         !/tank/i.test(mainEmblem)
     ) {
-        const tankSet = findEmblemSetByAttr(/\+500 hp|hybrid def/i);
+        const tankSet = getEmblemSetById("tank");
         if (tankSet) {
             mainEmblem = tankSet.name;
             changes.push(
@@ -569,18 +618,32 @@ export function scoreDynamicEmblem5v5(opts: {
         !/assassin/i.test(mainEmblem) &&
         !heroDNA.needsAttackSpeed
     ) {
-        const asnSet = findEmblemSetByAttr(/\+14 adaptive pen/i);
+        const asnSet = getEmblemSetById("assassin");
         if (asnSet) {
             mainEmblem = asnSet.name;
             changes.push("Main " + ARROW + " " + asnSet.name + " (" + asnSet.attributes[0] + " tembus 3+ Tank)");
         }
+    } else if (
+        !isSupportHealer &&
+        isMagicUser &&
+        heroDNA.needsMana &&
+        heroDNA.needsCdr &&
+        threats.tankyCount >= 2 &&
+        !/mage|common/i.test(mainEmblem)
+    ) {
+        const commonSet = getEmblemSetById("common");
+        if (commonSet) {
+            mainEmblem = commonSet.name;
+            changes.push("Main " + ARROW + " " + commonSet.name + " (" + commonSet.attributes[0] + " untuk sustain mana duel panjang)");
+        }
     }
 
-    // 2. Tier 1 dari EMBLEM_TALENTS.effect
-    const t1Pen = findTalentByEffect(1, /adaptive penetration/i);
-    const t1Def = findTalentByEffect(1, /physical defense.*magic defense|hybrid defense/i);
-    const t1Hp = findTalentByEffect(1, /max hp/i);
-    const t1Cdr = findTalentByEffect(1, /cooldown reduction.*mana/i);
+    // 2. Tier 1 — lookup pasti berdasarkan slug resmi
+    const t1Pen = getTalentBySlug("rupture");
+    const t1Def = getTalentBySlug("firmness");
+    const t1Hp = getTalentBySlug("vitality");
+    const t1Cdr = getTalentBySlug("inspire");
+    const t1Move = getTalentBySlug("agility");
 
     if (
         threats.tankyCount >= 2 &&
@@ -615,30 +678,52 @@ export function scoreDynamicEmblem5v5(opts: {
     ) {
         talents[0] = t1Cdr.name;
         changes.push("T1 " + ARROW + " " + t1Cdr.name + " (" + t1Cdr.effect + ")");
+    } else if (
+        (role === "roam" || role === "mid") &&
+        threats.highMobilityCount >= 3 &&
+        totalBurst < 3 &&
+        t1Move &&
+        talents[0] !== t1Move.name &&
+        !heroDNA.needsMana
+    ) {
+        talents[0] = t1Move.name;
+        changes.push("T1 " + ARROW + " " + t1Move.name + " (imbangi rotasi cepat: " + t1Move.effect + ")");
     }
 
-    // 3. Tier 2 dari EMBLEM_TALENTS.effect
-    const t2Pyt = findTalentByEffect(2, /battle spell|equipment aktif|active equipment/i);
-    const t2Obj = findTalentByEffect(2, /turtle|lord/i);
-    const t2Tenacity = findTalentByEffect(2, /damage reduction|pengurangan damage|di bawah 50%/i);
+    // 3. Tier 2 — lookup pasti berdasarkan slug resmi (memperbaiki bug Wilderness Blessing vs Seasoned Hunter!)
+    const t2Pyt = getTalentBySlug("pull-yourself-together");
+    const t2Obj = getTalentBySlug("seasoned-hunter");
+    const t2Tenacity = getTalentBySlug("tenacity");
+    const t2Fob = getTalentBySlug("festival-of-blood");
 
     const canUsePyt = role !== "jungle" && (role === "roam" || isFrontliner);
     const canUseTenacity = role !== "jungle" && (isFrontliner || role === "exp" || role === "roam");
     if (threats.suppressCount > 0 && canUsePyt && t2Pyt && talents[1] !== t2Pyt.name) {
         talents[1] = t2Pyt.name;
-        changes.push("T2 " + ARROW + " " + t2Pyt.name + " (inisiasi/spell cepat lawan Suppress: " + t2Pyt.effect + ")");
+        changes.push("T2 " + ARROW + " " + t2Pyt.name + " (CD spell/aktif cepat lawan Suppress: " + t2Pyt.effect + ")");
     } else if (role === "jungle" && threats.tankyCount >= 2 && t2Obj && talents[1] !== t2Obj.name) {
         talents[1] = t2Obj.name;
         changes.push("T2 " + ARROW + " " + t2Obj.name + " (kontes objektif: " + t2Obj.effect + ")");
     } else if (totalBurst >= 3 && canUseTenacity && t2Tenacity && talents[1] !== t2Tenacity.name) {
         talents[1] = t2Tenacity.name;
         changes.push("T2 " + ARROW + " " + t2Tenacity.name + " (frontline tahan kombo burst: " + t2Tenacity.effect + ")");
+    } else if (
+        role === "exp" &&
+        hero.classes.includes("Fighter") &&
+        hero.tags.includes("sustain-regen") &&
+        threats.tankyCount >= 2 &&
+        totalBurst < 3 &&
+        t2Fob &&
+        talents[1] !== t2Fob.name
+    ) {
+        talents[1] = t2Fob.name;
+        changes.push("T2 " + ARROW + " " + t2Fob.name + " (sustain duel panjang EXP: " + t2Fob.effect + ")");
     }
 
-    // 4. Tier 3 dari EMBLEM_TALENTS.effect
-    const t3Brave = findTalentByEffect(3, /memulihkan.*max hp|skill.*memulihkan/i);
-    const t3Impure = findTalentByEffect(3, /adaptive damage.*max hp|%.*max hp/i);
-    const t3Quantum = findTalentByEffect(3, /basic attack.*movement speed|movement speed.*memulihkan/i);
+    // 4. Tier 3 — lookup pasti berdasarkan slug resmi (memperbaiki bug Impure Rage vs Brave Smite!)
+    const t3Brave = getTalentBySlug("brave-smite");
+    const t3Impure = getTalentBySlug("impure-rage");
+    const t3Quantum = getTalentBySlug("quantum-charge");
 
     if (role === "exp" && /concussive/i.test(talents[2]) && t3Brave) {
         talents[2] = t3Brave.name;

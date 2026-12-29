@@ -20,22 +20,19 @@ import {
     Swords,
     X,
 } from "lucide-react";
-import { DEFAULT_META_RANK, HEROES, HERO_MAP, type HeroRankStats, SYNC_INFO } from "@/data/heroes";
+import {
+    HEROES_LITE as HEROES,
+    HERO_LITE_MAP as HERO_MAP,
+    type HeroRankStats,
+    SYNC_INFO,
+} from "@/data/heroes-lite";
 import { useLiveMetaStats } from "@/hooks/useLiveMetaStats";
 import { ITEM_MAP } from "@/data/items";
 import { BATTLE_SPELLS, ROLE_LIST, ROLE_META } from "@/data/emblems";
-import {
-    analyzeEnemyComposition,
-    CounterBuildRecommendation,
-    analyzeDraftMatchup,
-    evaluateLaneMatchup1v1,
-    generateCounterBuildForDraft,
-    hasUnpurifiableCc,
-    inferEnemyLaneAssignments,
-    LaneMatchup1v1,
-    LaneVerdict,
-    recommendDraftPicks,
-} from "@/lib/draft-engine";
+import type {
+    DraftApiLaneMatchup,
+    DraftApiResponse,
+} from "@/lib/draft-api-types";
 import { useDraftStore } from "@/store/useDraftStore";
 import { LaneIcon } from "@/components/icons/LaneIcons";
 import { HeroAvatar, TierBadge } from "@/components/heroes/HeroAvatar";
@@ -55,6 +52,8 @@ import {
     PickSide,
     PickSlot,
 } from "@/types/mlbb";
+
+type LaneVerdict = DraftApiLaneMatchup["verdict"];
 
 const PARTY_OPTIONS: { id: PartyMode; label: string }[] = [
     { id: "solo", label: "Solo" },
@@ -111,6 +110,7 @@ export function DraftAssistant() {
         allySlugs,
         enemySlugs,
         bannedSlugs,
+        enemyLaneOverrides,
         setSelectedRole,
         setPartyMode,
         setPickSide,
@@ -120,13 +120,15 @@ export function DraftAssistant() {
         toggleEnemyHero,
         removeEnemyHero,
         toggleBannedHero,
+        setEnemyLaneOverride,
+        clearEnemyLaneOverrides,
         hydrateDraft,
         resetDraft,
     } = useDraftStore();
 
     const searchParams = useSearchParams();
     const handledShareKeyRef = useRef<string | null>(null);
-    const [copiedShare, setCopiedShare] = useState(false);
+    const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "error">("idle");
     const slotOptions = SLOT_OPTIONS_BY_SIDE[pickSide];
 
     useEffect(() => {
@@ -140,9 +142,10 @@ export function DraftAssistant() {
         const enemyParam = searchParams.get("enemy");
         const allyParam = searchParams.get("ally");
         const banParam = searchParams.get("ban");
+        const lanesParam = searchParams.get("lanes");
 
         const hasFullShare = Boolean(
-            roleParam || partyParam || sideParam || slotParam || allyParam || banParam || enemyParam?.includes(",")
+            roleParam || partyParam || sideParam || slotParam || allyParam || banParam || lanesParam || enemyParam?.includes(",")
         );
 
         if (!hasFullShare && enemyParam) {
@@ -174,6 +177,23 @@ export function DraftAssistant() {
         const validSides: PickSide[] = ["first", "second"];
         const validSlots: PickSlot[] = ["early", "mid", "last"];
 
+        const parsedEnemySlugs = parseSlugs(enemyParam, 5);
+        const enemySet = new Set(parsedEnemySlugs ?? []);
+        const parsedLanes: Partial<Record<string, LaneRole>> = {};
+        if (lanesParam) {
+            for (const pair of lanesParam.split(",")) {
+                const [rawSlug, rawRole] = pair.split(":").map((s) => s.trim());
+                if (
+                    rawSlug &&
+                    HERO_MAP[rawSlug] &&
+                    validRoles.includes(rawRole as LaneRole) &&
+                    (enemySet.size === 0 || enemySet.has(rawSlug))
+                ) {
+                    parsedLanes[rawSlug] = rawRole as LaneRole;
+                }
+            }
+        }
+
         hydrateDraft({
             selectedRole: validRoles.includes(roleParam as LaneRole)
                 ? (roleParam as LaneRole)
@@ -187,9 +207,10 @@ export function DraftAssistant() {
             pickSlot: validSlots.includes(slotParam as PickSlot)
                 ? (slotParam as PickSlot)
                 : undefined,
-            enemySlugs: parseSlugs(enemyParam, 5),
+            enemySlugs: parsedEnemySlugs,
             allySlugs: parseSlugs(allyParam, 4),
             bannedSlugs: parseSlugs(banParam, 10),
+            enemyLaneOverrides: lanesParam ? parsedLanes : undefined,
         });
     }, [searchParams, toggleEnemyHero, hydrateDraft]);
 
@@ -198,14 +219,11 @@ export function DraftAssistant() {
     const [pickerRole, setPickerRole] = useState<LaneRole | "all">("all");
     const [showAllRecs, setShowAllRecs] = useState(false);
     const [expandedBuilds, setExpandedBuilds] = useState<Record<string, boolean>>({});
-    const [enemyLaneOverrides, setEnemyLaneOverrides] = useState<
-        Partial<Record<string, LaneRole>>
-    >({});
-
-    const threat = useMemo(
-        () => analyzeEnemyComposition(enemySlugs),
-        [enemySlugs]
-    );
+    const [draftResponse, setDraftResponse] = useState<DraftApiResponse | null>(null);
+    const [isComputingDraft, setIsComputingDraft] = useState(false);
+    const [draftError, setDraftError] = useState<string | null>(null);
+    const [draftRetryNonce, setDraftRetryNonce] = useState(0);
+    const draftCacheRef = useRef<Map<string, DraftApiResponse>>(new Map());
 
     const enemyHeroes = useMemo(
         () =>
@@ -213,20 +231,6 @@ export function DraftAssistant() {
                 .map((slug) => HERO_MAP[slug])
                 .filter((h): h is NonNullable<typeof h> => Boolean(h)),
         [enemySlugs]
-    );
-
-    const allyHeroes = useMemo(
-        () =>
-            allySlugs
-                .map((slug) => HERO_MAP[slug])
-                .filter((h): h is NonNullable<typeof h> => Boolean(h)),
-        [allySlugs]
-    );
-
-    // Detect unpurifiable Suppress heroes once at the board level (uses shared engine helper)
-    const suppressEnemies = useMemo(
-        () => enemyHeroes.filter((e) => hasUnpurifiableCc(e)),
-        [enemyHeroes]
     );
 
     const activeEnemyLaneOverrides = useMemo(() => {
@@ -239,39 +243,150 @@ export function DraftAssistant() {
         return next;
     }, [enemySlugs, enemyLaneOverrides]);
 
-    const enemyLaneMap = useMemo(
-        () => inferEnemyLaneAssignments(enemySlugs, activeEnemyLaneOverrides),
-        [enemySlugs, activeEnemyLaneOverrides]
+    const {
+        rankStats,
+        defaultRank: liveDefaultRank,
+        source: metaSource,
+        syncedAt,
+        isRefreshing,
+        refresh,
+    } = useLiveMetaStats();
+
+    const draftRequestKey = useMemo(
+        () =>
+            JSON.stringify({
+                userRole: selectedRole,
+                enemySlugs,
+                allySlugs,
+                bannedSlugs,
+                partyMode,
+                pickSide,
+                pickSlot,
+                enemyLaneOverrides: activeEnemyLaneOverrides,
+                limit: 8,
+            }),
+        [
+            selectedRole,
+            enemySlugs,
+            allySlugs,
+            bannedSlugs,
+            partyMode,
+            pickSide,
+            pickSlot,
+            activeEnemyLaneOverrides,
+        ]
     );
 
-    const directLaneAssignment = enemyLaneMap.byRole[selectedRole] ?? null;
+    useEffect(() => {
+        draftCacheRef.current.clear();
+    }, [syncedAt]);
+
+    useEffect(() => {
+        const cached = draftCacheRef.current.get(draftRequestKey);
+        if (cached) {
+            const t = window.setTimeout(() => {
+                setDraftResponse(cached);
+                setDraftError(null);
+                setIsComputingDraft(false);
+            }, 0);
+            return () => window.clearTimeout(t);
+        }
+
+        const controller = new AbortController();
+        let active = true;
+
+        const run = async () => {
+            setIsComputingDraft(true);
+            setDraftError(null);
+            try {
+                const res = await fetch("/api/draft/recommend", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: draftRequestKey,
+                    signal: controller.signal,
+                    cache: "no-store",
+                });
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+                const data = (await res.json()) as DraftApiResponse;
+                if (!active) return;
+                if (draftCacheRef.current.size > 40) {
+                    const oldest = draftCacheRef.current.keys().next().value;
+                    if (oldest) draftCacheRef.current.delete(oldest);
+                }
+                draftCacheRef.current.set(draftRequestKey, data);
+                setDraftResponse(data);
+            } catch (err) {
+                if (!active || (err instanceof Error && err.name === "AbortError")) return;
+                setDraftError("Gagal memuat rekomendasi server. Coba lagi.");
+            } finally {
+                if (active) setIsComputingDraft(false);
+            }
+        };
+
+        // Coalesce initial URL hydration + rapid state updates into a single network request.
+        const timer = window.setTimeout(() => {
+            void run();
+        }, 0);
+
+        return () => {
+            active = false;
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [draftRequestKey, draftRetryNonce]);
+
+    const threat = draftResponse?.threats ?? {
+        totalEnemies: enemySlugs.length,
+        physicalCount: 0,
+        magicCount: 0,
+        heavyCCCount: 0,
+        suppressCount: 0,
+        diveCount: 0,
+        tankyCount: 0,
+        sustainCount: 0,
+        highMobilityCount: 0,
+        warnings: [],
+    };
+
+    const suppressEnemies = useMemo(
+        () =>
+            (draftResponse?.suppressSlugs ?? [])
+                .map((slug) => HERO_MAP[slug])
+                .filter((h): h is NonNullable<typeof h> => Boolean(h)),
+        [draftResponse]
+    );
+
+    const laneAssignmentsBySlug = draftResponse?.laneAssignments ?? {};
+
+    const directLaneEntry = Object.entries(laneAssignmentsBySlug).find(
+        ([slug, info]) => info.role === selectedRole && Boolean(HERO_MAP[slug])
+    );
+    const directLaneAssignment = directLaneEntry
+        ? { ...directLaneEntry[1], hero: HERO_MAP[directLaneEntry[0]] }
+        : null;
+
     const hasManualLaneOverrides = Object.keys(activeEnemyLaneOverrides).length > 0;
 
     const setEnemyLane = (slug: string, nextRole: LaneRole) => {
-        setEnemyLaneOverrides((prev) => {
-            const updated: Partial<Record<string, LaneRole>> = { ...prev };
-            for (const [otherSlug, otherRole] of Object.entries(updated)) {
-                if (otherSlug !== slug && otherRole === nextRole) {
-                    delete updated[otherSlug];
-                }
-            }
-            updated[slug] = nextRole;
-            return updated;
-        });
+        setEnemyLaneOverride(slug, nextRole);
     };
 
     const cycleEnemyLane = (slug: string) => {
-        const current = enemyLaneMap.bySlug[slug];
-        if (!current) return;
-        const order = current.possibleRoles;
-        const idx = order.indexOf(current.role);
+        const current = laneAssignmentsBySlug[slug];
+        const hero = HERO_MAP[slug];
+        if (!hero) return;
+        const order = current?.possibleRoles ?? hero.roles;
+        const currentRole = current?.role ?? hero.roles[0] ?? "exp";
+        const idx = order.indexOf(currentRole);
         const nextRole = order[(idx + 1) % order.length];
         setEnemyLane(slug, nextRole);
     };
 
     const handleResetDraft = () => {
         resetDraft();
-        setEnemyLaneOverrides({});
+        clearEnemyLaneOverrides();
     };
 
     const handleCopyShareLink = async () => {
@@ -283,52 +398,52 @@ export function DraftAssistant() {
         if (enemySlugs.length > 0) params.set("enemy", enemySlugs.join(","));
         if (allySlugs.length > 0) params.set("ally", allySlugs.join(","));
         if (bannedSlugs.length > 0) params.set("ban", bannedSlugs.join(","));
+        const laneEntries = Object.entries(activeEnemyLaneOverrides).filter(
+            ([, r]) => Boolean(r)
+        );
+        if (laneEntries.length > 0) {
+            params.set(
+                "lanes",
+                laneEntries.map(([slug, role]) => `${slug}:${role}`).join(",")
+            );
+        }
 
         const shareUrl = `${window.location.origin}/draft?${params.toString()}`;
+        let copied = false;
         try {
             await navigator.clipboard.writeText(shareUrl);
-            setCopiedShare(true);
-            window.setTimeout(() => setCopiedShare(false), 2000);
+            copied = true;
         } catch {
-            // Clipboard unavailable (non-secure context or blocked permission).
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = shareUrl;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                copied = document.execCommand("copy");
+                document.body.removeChild(ta);
+            } catch {
+                copied = false;
+            }
         }
+        setShareStatus(copied ? "copied" : "error");
+        window.setTimeout(() => setShareStatus("idle"), 2400);
     };
-
-    const { rankStats, source: metaSource, isRefreshing, refresh } = useLiveMetaStats();
 
     const liveStatsOverride = useMemo(() => {
         const flat: Partial<Record<string, HeroRankStats>> = {};
         for (const [slug, map] of Object.entries(rankStats)) {
-            const s = map[DEFAULT_META_RANK];
+            const s = map[liveDefaultRank];
             if (s && s.winRate > 0 && s.winRate < 100) flat[slug] = s;
         }
         return flat;
-    }, [rankStats]);
+    }, [rankStats, liveDefaultRank]);
 
     const recommendations = useMemo(
-        () =>
-            recommendDraftPicks({
-                userRole: selectedRole,
-                enemySlugs,
-                bannedSlugs,
-                allySlugs,
-                partyMode,
-                pickSide,
-                pickSlot,
-                enemyLaneOverrides: activeEnemyLaneOverrides,
-                statsOverride: liveStatsOverride,
-            }),
-        [
-            selectedRole,
-            enemySlugs,
-            bannedSlugs,
-            allySlugs,
-            partyMode,
-            pickSide,
-            pickSlot,
-            activeEnemyLaneOverrides,
-            liveStatsOverride,
-        ]
+        () => draftResponse?.recommendations ?? [],
+        [draftResponse]
     );
 
     const filteredPickerHeroes = useMemo(() => {
@@ -350,41 +465,22 @@ export function DraftAssistant() {
         ? recommendations.slice(0, 8)
         : recommendations.slice(0, 4);
 
-    const counterPlansBySlug = useMemo(() => {
-        const map = new Map<string, CounterBuildRecommendation>();
-        for (const rec of visibleRecs) {
-            map.set(
-                rec.hero.slug,
-                generateCounterBuildForDraft(
-                    rec.hero,
-                    enemyHeroes,
-                    selectedRole,
-                    allyHeroes,
-                    directLaneAssignment?.hero
-                )
-            );
-        }
-        return map;
-    }, [visibleRecs, enemyHeroes, selectedRole, allyHeroes, directLaneAssignment]);
-
-    const laneMatchupsBySlug = useMemo(() => {
-        const map = new Map<string, LaneMatchup1v1>();
-        if (!directLaneAssignment) return map;
-        for (const rec of visibleRecs) {
-            map.set(
-                rec.hero.slug,
-                evaluateLaneMatchup1v1(rec.hero, directLaneAssignment.hero, selectedRole)
-            );
-        }
-        return map;
-    }, [visibleRecs, directLaneAssignment, selectedRole]);
-
     const topPick = recommendations[0];
+    const topPickHero = topPick ? HERO_MAP[topPick.heroSlug] : undefined;
 
-    const matchupAnalysis = useMemo(
-        () => analyzeDraftMatchup(allySlugs, enemySlugs, topPick?.hero.slug),
-        [allySlugs, enemySlugs, topPick?.hero.slug]
-    );
+    const matchupAnalysis = draftResponse?.matchupAnalysis ?? {
+        allyCurve: null,
+        enemyCurve: null,
+        earlyDiff: 0,
+        midDiff: 0,
+        lateDiff: 0,
+        tempoVerdict: "",
+        warnings: [],
+        strengths: [],
+        allyCount: allySlugs.length,
+        enemyCount: enemySlugs.length,
+        includesPreviewPick: false,
+    };
 
     const loadPresetScenario = () => {
         handleResetDraft();
@@ -400,26 +496,23 @@ export function DraftAssistant() {
     return (
         <div className="space-y-4">
             {/* Mobile Quick Jump Strip */}
-            {topPick && (
+            {topPick && topPickHero && (
                 <a
                     href="#hasil-rekomendasi"
                     className="surface-panel flex lg:hidden items-center justify-between gap-2.5 rounded-lg border-role-gold/40 px-3 py-2.5"
                 >
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <HeroAvatar hero={topPick.hero} size="xs" />
+                        <HeroAvatar hero={topPickHero} size="xs" />
                         <div className="min-w-0">
                             <p className="truncate text-xs font-bold text-white">
                                 Top {ROLE_META[selectedRole].shortLabel}:{" "}
-                                <span className="text-role-gold">{topPick.hero.name}</span>{" "}
+                                <span className="text-role-gold">{topPick.heroName}</span>{" "}
                                 <span className="font-mono text-positive tabular-nums">
                                     {topPick.score}
                                 </span>
                             </p>
                             <p className="truncate font-mono text-[10px] text-ink-muted">
-                                {topPick.tagBadge} ·{" "}
-                                {(enemyHeroes.length > 0
-                                    ? counterPlansBySlug.get(topPick.hero.slug)?.battleSpell.spell
-                                    : topPick.recommendedSpell) ?? topPick.recommendedSpell}
+                                {topPick.tagBadge} · {topPick.recommendedSpell}
                             </p>
                         </div>
                     </div>
@@ -482,17 +575,25 @@ export function DraftAssistant() {
                                             onClick={handleCopyShareLink}
                                             className={cn(
                                                 "inline-flex items-center gap-1 rounded border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase transition",
-                                                copiedShare
+                                                shareStatus === "copied"
                                                     ? "border-positive/50 bg-positive/12 text-positive"
-                                                    : "border-white/12 bg-surface-0 text-ink-secondary hover:border-role-gold/45 hover:text-role-gold"
+                                                    : shareStatus === "error"
+                                                        ? "border-enemy/50 bg-enemy/12 text-enemy"
+                                                        : "border-white/12 bg-surface-0 text-ink-secondary hover:border-role-gold/45 hover:text-role-gold"
                                             )}
                                         >
-                                            {copiedShare ? (
+                                            {shareStatus === "copied" ? (
                                                 <Check className="h-3 w-3" aria-hidden="true" />
                                             ) : (
                                                 <Link2 className="h-3 w-3" aria-hidden="true" />
                                             )}
-                                            <span>{copiedShare ? "Tersalin" : "Salin Link"}</span>
+                                            <span>
+                                                {shareStatus === "copied"
+                                                    ? "Tersalin"
+                                                    : shareStatus === "error"
+                                                        ? "Gagal Salin"
+                                                        : "Salin Link"}
+                                            </span>
                                         </button>
                                         <button
                                             type="button"
@@ -733,7 +834,7 @@ export function DraftAssistant() {
                                             {hasManualLaneOverrides && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => setEnemyLaneOverrides({})}
+                                                    onClick={() => clearEnemyLaneOverrides()}
                                                     className="rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase text-ink-muted hover:bg-white/6 hover:text-white transition"
                                                     title="Kembalikan pemetaan lane otomatis"
                                                 >
@@ -758,7 +859,7 @@ export function DraftAssistant() {
                                         {[0, 1, 2, 3, 4].map((slotIdx) => {
                                             const slug = enemySlugs[slotIdx];
                                             const hero = slug ? HERO_MAP[slug] : null;
-                                            const assignment = slug ? enemyLaneMap.bySlug[slug] : null;
+                                            const assignment = slug ? laneAssignmentsBySlug[slug] : null;
                                             if (!hero) {
                                                 return (
                                                     <button
@@ -787,15 +888,7 @@ export function DraftAssistant() {
                                                 >
                                                     <button
                                                         type="button"
-                                                        onClick={() => {
-                                                            removeEnemyHero(hero.slug);
-                                                            setEnemyLaneOverrides((prev) => {
-                                                                if (!prev[hero.slug]) return prev;
-                                                                const next = { ...prev };
-                                                                delete next[hero.slug];
-                                                                return next;
-                                                            });
-                                                        }}
+                                                        onClick={() => removeEnemyHero(hero.slug)}
                                                         aria-label={`Hapus ${hero.name} dari musuh`}
                                                         className="absolute -right-1 -top-1 flex h-4.5 w-4.5 items-center justify-center rounded bg-enemy text-[#090a0d] hover:bg-rose-300"
                                                     >
@@ -1180,41 +1273,64 @@ export function DraftAssistant() {
                     )}
 
                     {/* Recommendation Cards */}
-                    <div className="space-y-3">
+                    {draftError && (
+                        <div className="surface-panel flex flex-wrap items-center justify-between gap-2 rounded-lg border-enemy/35 bg-enemy/8 px-3 py-2.5 text-xs text-rose-100">
+                            <span>{draftError}</span>
+                            <button
+                                type="button"
+                                onClick={() => setDraftRetryNonce((n) => n + 1)}
+                                className="rounded border border-white/15 bg-surface-1 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-white hover:border-role-gold"
+                            >
+                                Coba Lagi
+                            </button>
+                        </div>
+                    )}
+
+                    {isComputingDraft && visibleRecs.length === 0 && (
+                        <div className="space-y-3" aria-busy="true">
+                            {[0, 1, 2].map((i) => (
+                                <div
+                                    key={i}
+                                    className="surface-panel h-44 animate-pulse rounded-lg bg-surface-1/60"
+                                />
+                            ))}
+                        </div>
+                    )}
+
+                    <div
+                        className={cn(
+                            "space-y-3 transition-opacity",
+                            isComputingDraft && visibleRecs.length > 0 && "opacity-75"
+                        )}
+                    >
                         <AnimatePresence mode="popLayout">
                             {visibleRecs.map((rec, index) => {
-                                const counterPlan = counterPlansBySlug.get(rec.hero.slug);
-                                const lane1v1 = laneMatchupsBySlug.get(rec.hero.slug);
-                                const activeSpellName =
-                                    enemyHeroes.length > 0 && counterPlan
-                                        ? counterPlan.battleSpell.spell
-                                        : rec.recommendedSpell;
-                                const activeSpellReason =
-                                    enemyHeroes.length > 0 && counterPlan
-                                        ? counterPlan.battleSpell.reason
-                                        : rec.spellReason;
+                                const hero = HERO_MAP[rec.heroSlug];
+                                if (!hero) return null;
+                                const counterPlan = rec.recommendedBuild;
+                                const lane1v1 = rec.laneMatchup;
+                                const activeSpellName = rec.recommendedSpell;
+                                const activeSpellReason = rec.spellReason;
                                 const spellObj =
-                                    BATTLE_SPELLS[activeSpellName as keyof typeof BATTLE_SPELLS] ??
-                                    BATTLE_SPELLS[rec.recommendedSpell];
+                                    BATTLE_SPELLS[activeSpellName as keyof typeof BATTLE_SPELLS];
                                 const swappedMap = new Map(
-                                    (counterPlan?.swappedIn ?? []).map((s) => [s.slug, s.reason])
+                                    counterPlan.swappedIn.map((s) => [s.slug, s.reason])
                                 );
-                                const isDetailOpen = Boolean(expandedBuilds[rec.hero.slug]);
+                                const isDetailOpen = Boolean(expandedBuilds[rec.heroSlug]);
                                 const hasDetailNotes =
-                                    Boolean(counterPlan && counterPlan.swappedIn.length > 0) ||
-                                    Boolean(counterPlan && counterPlan.reserveItems.length > 0);
-                                const activeTalents =
-                                    counterPlan?.recommendedEmblem.talents ?? rec.hero.emblem.talents;
+                                    counterPlan.swappedIn.length > 0 ||
+                                    counterPlan.reserveItems.length > 0;
+                                const activeTalents = rec.recommendedEmblem.talents;
                                 // Filter out the global Suppress reminder so it doesn't repeat truncated across every card
-                                const cardEmblemNote = counterPlan?.recommendedEmblem.changed
-                                    ? counterPlan.recommendedEmblem.reason
-                                    : counterPlan?.emblemTweaks.find(
-                                        (t) => !/Peringatan CC Tak Terhapuskan/i.test(t)
-                                    ) ?? rec.hero.emblem.note;
+                                const cardEmblemNote = rec.recommendedEmblem.changed
+                                    ? rec.recommendedEmblem.reason
+                                    : counterPlan.emblemTweaks.find(
+                                        (t) => !/Peringatan Suppress/i.test(t)
+                                    ) ?? rec.recommendedEmblem.baseNote;
 
                                 return (
                                     <motion.article
-                                        key={rec.hero.slug}
+                                        key={rec.heroSlug}
                                         layout
                                         initial={{ opacity: 0, y: 6 }}
                                         animate={{ opacity: 1, y: 0 }}
@@ -1227,7 +1343,7 @@ export function DraftAssistant() {
                                     >
                                         <div className="surface-header flex items-start justify-between gap-2.5 p-3">
                                             <Link
-                                                href={`/heroes/${rec.hero.slug}`}
+                                                href={`/heroes/${rec.heroSlug}`}
                                                 className="flex items-center gap-2.5 min-w-0 group"
                                             >
                                                 <span
@@ -1238,14 +1354,14 @@ export function DraftAssistant() {
                                                 >
                                                     #{index + 1}
                                                 </span>
-                                                <HeroAvatar hero={rec.hero} size="md" />
+                                                <HeroAvatar hero={{ ...hero, tier: rec.tier }} size="md" />
                                                 <div className="min-w-0">
                                                     <div className="flex flex-wrap items-center gap-1.5">
                                                         <h3 className="truncate text-sm font-bold text-white group-hover:text-role-gold transition-colors">
-                                                            {rec.hero.name}
+                                                            {rec.heroName}
                                                         </h3>
-                                                        <TierBadge tier={rec.hero.tier} size="xs" />
-                                                        <PatchBadge status={rec.hero.patchStatus} compact />
+                                                        <TierBadge tier={rec.tier} size="xs" />
+                                                        <PatchBadge status={hero.patchStatus} compact />
                                                         <ArrowUpRight className="h-3 w-3 text-ink-muted group-hover:text-role-gold shrink-0" />
                                                     </div>
                                                     <div
@@ -1281,7 +1397,7 @@ export function DraftAssistant() {
                                             <div className="border-b border-white/8 bg-surface-0/55 px-3 py-2 space-y-1">
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                                     <span className="font-mono text-[10px] font-semibold text-ink-primary">
-                                                        1v1 {ROLE_META[lane1v1.role].shortLabel} vs {lane1v1.opponent.name}
+                                                        1v1 {ROLE_META[lane1v1.role].shortLabel} vs {lane1v1.opponentName}
                                                     </span>
                                                     <div className="flex items-center gap-1.5">
                                                         <span className="font-mono text-[9.5px] text-ink-muted tabular-nums">
@@ -1355,7 +1471,7 @@ export function DraftAssistant() {
                                                                 onClick={() =>
                                                                     setExpandedBuilds((prev) => ({
                                                                         ...prev,
-                                                                        [rec.hero.slug]: !prev[rec.hero.slug],
+                                                                        [rec.heroSlug]: !prev[rec.heroSlug],
                                                                     }))
                                                                 }
                                                                 className="inline-flex items-center gap-0.5 font-mono text-[9.5px] font-semibold text-ink-secondary hover:text-role-gold transition-colors"
@@ -1372,11 +1488,7 @@ export function DraftAssistant() {
                                                 </div>
 
                                                 <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 2xl:grid-cols-6 gap-1.5">
-                                                    {(
-                                                        counterPlan?.itemSlugs ??
-                                                        rec.hero.builds[0]?.itemSlugs ??
-                                                        []
-                                                    ).map((slug, idx) => {
+                                                    {counterPlan.itemSlugs.map((slug, idx) => {
                                                         const item = ITEM_MAP[slug];
                                                         if (!item) return null;
                                                         const swapReason = swappedMap.get(slug);
@@ -1475,6 +1587,11 @@ export function DraftAssistant() {
                                                                     key={sw.slug}
                                                                     className="text-[10.5px] text-emerald-100/90 leading-snug"
                                                                 >
+                                                                    {sw.priority && (
+                                                                        <span className="mr-1.5 inline-block rounded border border-positive/35 bg-positive/10 px-1 py-px font-mono text-[8.5px] font-bold uppercase text-positive align-middle">
+                                                                            {sw.priority}
+                                                                        </span>
+                                                                    )}
                                                                     <span className="font-bold text-positive">
                                                                         {item.name}:
                                                                     </span>{" "}
@@ -1554,9 +1671,25 @@ export function DraftAssistant() {
                                                             />
                                                         )}
                                                         <div className="min-w-0">
-                                                            <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-gold">
-                                                                {activeSpellName}
-                                                            </p>
+                                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                                <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-gold">
+                                                                    {activeSpellName}
+                                                                </p>
+                                                                {activeSpellName === "Retribution" &&
+                                                                    /(Ice|Bloody|Flame)\s+Retribution/i.test(activeSpellReason) && (
+                                                                        <span className="rounded border border-role-jungle/40 bg-role-jungle/12 px-1 py-px font-mono text-[8px] font-bold uppercase leading-none text-role-jungle">
+                                                                            {activeSpellReason.match(/(Ice|Bloody|Flame)\s+Retribution/i)?.[1]}
+                                                                        </span>
+                                                                    )}
+                                                                {counterPlan.roamBlessing && (
+                                                                    <span
+                                                                        title={counterPlan.roamBlessing.reason}
+                                                                        className="rounded border border-role-roam/40 bg-role-roam/12 px-1 py-px font-mono text-[8px] font-bold uppercase leading-none text-role-roam"
+                                                                    >
+                                                                        {counterPlan.roamBlessing.blessing}
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                             <p
                                                                 className={cn(
                                                                     "mt-0.5 text-[10px] text-ink-muted leading-snug",
@@ -1564,6 +1697,9 @@ export function DraftAssistant() {
                                                                 )}
                                                             >
                                                                 {activeSpellReason}
+                                                                {isDetailOpen && counterPlan.roamBlessing
+                                                                    ? ` · Blessing ${counterPlan.roamBlessing.blessing}: ${counterPlan.roamBlessing.reason}`
+                                                                    : ""}
                                                             </p>
                                                         </div>
                                                     </div>
@@ -1571,10 +1707,9 @@ export function DraftAssistant() {
                                                     <div className="min-w-0 rounded-md border border-white/8 bg-surface-0 p-2 space-y-0.5">
                                                         <div className="flex items-center justify-between gap-1.5">
                                                             <p className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-role-jungle truncate">
-                                                                {counterPlan?.recommendedEmblem.mainEmblem ??
-                                                                    rec.hero.emblem.mainEmblem}
+                                                                {rec.recommendedEmblem.mainEmblem}
                                                             </p>
-                                                            {counterPlan?.recommendedEmblem.changed && (
+                                                            {rec.recommendedEmblem.changed && (
                                                                 <span className="inline-flex items-center gap-1 font-mono text-[9px] font-bold text-positive shrink-0">
                                                                     <span className="h-1.5 w-1.5 rounded-full bg-positive" />
                                                                     5v5
@@ -1584,8 +1719,8 @@ export function DraftAssistant() {
                                                         <p className="text-[10px] font-semibold leading-snug text-ink-primary">
                                                             {activeTalents.map((talent, tIdx) => {
                                                                 const isSwapped =
-                                                                    Boolean(counterPlan?.recommendedEmblem.changed) &&
-                                                                    talent !== rec.hero.emblem.talents[tIdx];
+                                                                    rec.recommendedEmblem.changed &&
+                                                                    talent !== rec.recommendedEmblem.baseTalents[tIdx];
                                                                 return (
                                                                     <span key={`${talent}-${tIdx}`}>
                                                                         {tIdx > 0 && (

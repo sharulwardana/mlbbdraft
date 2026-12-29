@@ -1,6 +1,7 @@
 import { HEROES, HERO_MAP, type HeroRankStats, computeTierFromLiveStats } from "@/data/heroes";
 import { BATTLE_SPELLS } from "@/data/emblems";
 import {
+    INDEXED_ITEM_MAP,
     analyzeHeroDNA,
     findExistingSlotForNeed,
     hasDuplicateUniquePassive,
@@ -54,15 +55,26 @@ export function analyzeEnemyComposition(
     let physicalCount = 0;
     let magicCount = 0;
     let heavyCCCount = 0;
+    let suppressCount = 0;
     let diveCount = 0;
     let tankyCount = 0;
     let sustainCount = 0;
     let highMobilityCount = 0;
 
     for (const enemy of enemies) {
-        if (enemy.damageType === "physical") physicalCount++;
-        if (enemy.damageType === "magic") magicCount++;
-        if (enemy.tags.includes("heavy-cc")) heavyCCCount++;
+        if (enemy.damageType === "physical" || enemy.damageType === "mixed") physicalCount++;
+        if (
+            enemy.damageType === "magic" ||
+            enemy.damageType === "mixed" ||
+            enemy.classes.includes("Mage")
+        ) {
+            magicCount++;
+        }
+        if (hasUnpurifiableCc(enemy)) {
+            suppressCount++;
+        } else if (hasSignificantHardCc(enemy)) {
+            heavyCCCount++;
+        }
         if (enemy.tags.includes("dive-assassin")) diveCount++;
         if (enemy.tags.includes("tanky-frontline")) tankyCount++;
         if (
@@ -77,7 +89,7 @@ export function analyzeEnemyComposition(
     const warnings: string[] = [];
     if (heavyCCCount >= 2) {
         warnings.push(
-            `Musuh punya ${heavyCCCount} hero CC berat — waspadai lock teamfight.`
+            `Musuh punya ${heavyCCCount} hero CC berat (non-Suppress) — waspadai lock teamfight.`
         );
     }
     if (diveCount >= 2) {
@@ -106,6 +118,7 @@ export function analyzeEnemyComposition(
         physicalCount,
         magicCount,
         heavyCCCount,
+        suppressCount,
         diveCount,
         tankyCount,
         sustainCount,
@@ -575,7 +588,7 @@ export function recommendDraftPicks(
             !allySlugs.includes(hero.slug)
     ).map(resolveHero);
 
-    const results: DraftRecommendation[] = candidates.map((candidate) => {
+    const results: Array<DraftRecommendation & { _rawScore: number }> = candidates.map((candidate) => {
         let score = 46 + TIER_SCORE[candidate.tier];
         const reasons: string[] = [];
         const risks: string[] = [];
@@ -857,34 +870,14 @@ export function recommendDraftPicks(
             }
         }
 
-        // 7. Battle Spell Dinamis (Patch 2.2.38: Sprint CD 75 dtk & Retribution 1000+200/mnt)
-        let recommendedSpell = candidate.emblem.battleSpells[0] ?? "Flicker";
-        let spellReason = BATTLE_SPELLS[recommendedSpell]?.usage ?? "Pilihan spell paling konsisten sesuai kit dasar hero.";
-
-        if (userRole === "jungle") {
-            recommendedSpell = "Retribution";
-            spellReason = "Wajib untuk mengamankan Buff, Healing Turtle, dan kontes Lord.";
-        } else if (
-            threat.heavyCCCount >= 2 &&
-            !candidate.tags.includes("cc-immune") &&
-            candidate.emblem.battleSpells.includes("Purify")
-        ) {
-            recommendedSpell = "Purify";
-            spellReason = `Musuh punya ${threat.heavyCCCount} hero CC berat — Purify paling aman.`;
-        } else if (
-            candidate.emblem.battleSpells.includes("Sprint") &&
-            (threat.highMobilityCount >= 2 || threat.diveCount >= 2)
-        ) {
-            recommendedSpell = "Sprint";
-            spellReason = "CD 75 dtk: kebal slow & kiting aman dari kejaran musuh.";
-        } else if (
-            threat.physicalCount >= 3 &&
-            candidate.emblem.battleSpells.includes("Vengeance")
-        ) {
-            recommendedSpell = "Vengeance";
-            spellReason =
-                "Musuh dominan Physical — Vengeance membalikkan burst saat duel.";
-        }
+        // 7. Battle Spell Dinamis — memakai satu sumber logika bersama UI (/draft) & API
+        const resolvedSpell = resolveBattleSpell({
+            hero: candidate,
+            role: userRole,
+            enemyHeroes: enemies,
+        });
+        const recommendedSpell = resolvedSpell.spell;
+        const spellReason = resolvedSpell.reason;
 
         // 8. Item Situasional Dinamis (Patch 2.2.38 + proteksi Mage/Tank/True Damage)
         const situationalItems: { itemSlug: string; reason: string }[] = [];
@@ -994,14 +987,19 @@ export function recommendDraftPicks(
                 pickSide === "second" ? "Aman diambil di fase awal Second Pick (S1–S2) karena fleksibel dan minim hard counter." : "Aman diambil lebih awal (S1–S3) karena fleksibel dan minim hard counter.";
         }
 
-        const finalScore = Math.max(15, Math.min(99, Math.round(score)));
+        const rawScore = Math.max(25, Math.round(score));
+        const finalScore =
+            rawScore <= 75
+                ? rawScore
+                : Math.min(98, 75 + Math.round(23 * (1 - Math.exp(-(rawScore - 75) / 60))));
 
         let matchRating: DraftRecommendation["matchRating"] = "Situasional";
-        if (finalScore >= 78) matchRating = "Sangat Cocok";
-        else if (finalScore >= 64) matchRating = "Solid";
-        else if (finalScore < 48) matchRating = "Berisiko";
+        if (finalScore >= 84) matchRating = "Sangat Cocok";
+        else if (finalScore >= 70) matchRating = "Solid";
+        else if (finalScore < 52) matchRating = "Berisiko";
 
         return {
+            _rawScore: rawScore,
             hero: candidate,
             score: finalScore,
             matchRating,
@@ -1015,7 +1013,16 @@ export function recommendDraftPicks(
         };
     });
 
-    return results.sort((a, b) => b.score - a.score);
+    return results
+        .sort((a, b) => {
+            if (b._rawScore !== a._rawScore) return b._rawScore - a._rawScore;
+            if (b.hero.stats.winRate !== a.hero.stats.winRate) return b.hero.stats.winRate - a.hero.stats.winRate;
+            return b.hero.stats.banRate - a.hero.stats.banRate;
+        })
+        .map(({ _rawScore: _ignored, ...rest }) => {
+            void _ignored;
+            return rest;
+        });
 }
 
 /**
@@ -1064,9 +1071,11 @@ export function getPriorityBans(
         });
 }
 
+export type RoamBlessingName = "Favor" | "Conceal" | "Encourage" | "Dire Hit";
+
 export interface CounterBuildRecommendation {
     itemSlugs: string[];
-    swappedIn: { slug: string; reason: string }[];
+    swappedIn: { slug: string; reason: string; priority?: "Early" | "Core" | "Late" }[];
     reserveItems: { slug: string; tag: string; reason: string }[];
     recommendedEmblem: {
         mainEmblem: string;
@@ -1075,6 +1084,7 @@ export interface CounterBuildRecommendation {
         reason: string;
     };
     battleSpell: { spell: string; reason: string };
+    roamBlessing: { blessing: RoamBlessingName; reason: string } | null;
     emblemTweaks: string[];
     enemyThreats: string[];
 }
@@ -1101,49 +1111,151 @@ export function hasUnpurifiableCc(hero: Hero): boolean {
     return /\bsuppress(?:ed)?\b|momen\s+beku|frozen\s+moment/.test(cleaned);
 }
 
-export function generateCounterBuildForDraft(
-    myHero: Hero,
-    enemyHeroes: Hero[],
-    myRole?: LaneRole,
-    allyHeroes: Hero[] = [],
-    laneOpponent?: Hero
-): CounterBuildRecommendation {
-    const baseBuild = myHero.builds[0];
-    const items = [...(baseBuild?.itemSlugs ?? [])];
-    const swappedIn: { slug: string; reason: string }[] = [];
-    const emblemTweaks: string[] = [];
-    const enemyThreats: string[] = [];
+/**
+ * Single source of truth for genuine chain-CC / lock threats (non-Suppress).
+ * Counts heroes tagged `heavy-cc` or with an explicit hard-CC duration >= 1.0s
+ * in non-negated skill descriptions. Excludes Suppress, "stun singkat", and 0.2s–0.9s interrupts.
+ */
+export function hasSignificantHardCc(hero: Hero): boolean {
+    if (hasUnpurifiableCc(hero)) return false;
+    if (hero.tags.includes("heavy-cc")) return true;
+    const text = getAllSkillText(hero).replace(
+        /(?:kebal|menghapus|imun|anti)[^.,;)]*(?:cc|crowd control|stun|slow|airborne|freeze|silence)/gi,
+        ""
+    );
+    const re =
+        /(?:airborne|freeze|petrify|transform|stun|silence|terrify|taunt|knock-up)[^.,;)]{0,24}?(?:selama\s+)?(\d+(?:\.\d+)?)\s*(?:detik|dtk|s)\b/gi;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+        if (Number(m[1]) >= 1.0) return true;
+    }
+    return false;
+}
 
-    if (enemyHeroes.length === 0) {
-        const defaultReserves = (baseBuild?.situationalSlugs ?? [])
-            .filter((s) => !items.includes(s))
-            .slice(0, 2)
-            .map((slug) => ({
-                slug,
-                tag: "Cadangan",
-                reason: "Opsi cadangan / swap late-game sesuai perkembangan match.",
-            }));
+export function resolveRoamBlessing(opts: {
+    hero: Hero;
+    role: LaneRole;
+    analysis?: EnemyCompositionAnalysis;
+    enemyHeroes?: Hero[];
+}): { blessing: RoamBlessingName; reason: string } | null {
+    const { hero, role } = opts;
+    if (role !== "roam") return null;
+    const analysis = opts.analysis ?? inspectEnemyComposition(opts.enemyHeroes ?? []);
+    const primaryClass = hero.classes[0];
+    const isHealer =
+        hero.tags.includes("shield-heal") &&
+        (primaryClass === "Support" || ["rafaela", "estes", "floryn", "angela", "mathilda"].includes(hero.slug));
+
+    if (isHealer) {
         return {
-            itemSlugs: items,
-            swappedIn,
-            reserveItems: defaultReserves,
-            recommendedEmblem: {
-                mainEmblem: myHero.emblem.mainEmblem,
-                talents: [...myHero.emblem.talents] as [string, string, string],
-                changed: false,
-                reason: myHero.emblem.note,
-            },
-            battleSpell: {
-                spell: myHero.emblem.battleSpells[0] ?? "Flicker",
-                reason: "Default rekomendasi hero sebelum musuh terlihat.",
-            },
-            emblemTweaks: [myHero.emblem.note],
-            enemyThreats,
+            blessing: "Favor",
+            reason: "Bonus +400 HP heal tiap 15 dtk untuk rekan ber-HP terendah (1000 Gold Thriving).",
         };
     }
 
-    // 1. Analisis komposisi 1-5 hero musuh (tags + deskripsi skill aktual yang disanitasi)
-    const BURST_SKILL_MM = new Set(["granger", "brody", "clint", "lesley", "beatrix"]);
+    if (
+        primaryClass === "Assassin" ||
+        hero.tags.includes("dive-assassin") ||
+        ["natalia", "saber", "helcurt", "kadita", "selena"].includes(hero.slug)
+    ) {
+        return {
+            blessing: "Dire Hit",
+            reason: "Stack Force memberi +40 Move SPD & True Damage ekstra untuk pick-off carry musuh.",
+        };
+    }
+
+    if (
+        analysis.physSkillBurstCount + analysis.magicBurstCount >= 3 &&
+        hero.classes.includes("Tank") &&
+        !["tigreal", "atlas", "khufra", "minotaur", "franco", "kaja"].includes(hero.slug)
+    ) {
+        return {
+            blessing: "Encourage",
+            reason: "Patch 2.2.38: +20 Hybrid Defense untuk tim di sekitar menahan kombo burst lawan.",
+        };
+    }
+
+    return {
+        blessing: "Conceal",
+        reason: "Kamuflase tim +40% Move SPD selama 5 dtk (CD 60 dtk) untuk inisiasi & gank mengejutkan.",
+    };
+}
+
+export interface EnemyCompositionAnalysis {
+    physicalCount: number;
+    magicCount: number;
+    magicBurstCount: number;
+    magicDpsCount: number;
+    physSkillBurstCount: number;
+    atkSpeedCount: number;
+    critCount: number;
+    healShieldCount: number;
+    hasDedicatedHealer: boolean;
+    heavyCcCount: number;
+    suppressCount: number;
+    tankyCount: number;
+    highMobilityCount: number;
+    diveCount: number;
+}
+
+const BURST_SKILL_MM = new Set(["granger", "brody", "clint", "lesley", "beatrix"]);
+
+function isDpsFighterCarry(hero: Hero, role: LaneRole, allyHeroes: Hero[] = []): boolean {
+    if (hero.classes[0] !== "Fighter") return false;
+    if (role !== "jungle" && role !== "gold") return false;
+    const baseItems = hero.builds[0]?.itemSlugs ?? [];
+    const offensiveCritAspdCount = baseItems.filter((slug) => {
+        const it = INDEXED_ITEM_MAP[slug]?.item;
+        return (
+            it?.category === "attack" &&
+            ((it.statTotals?.critChance ?? 0) > 0 || (it.statTotals?.attackSpeed ?? 0) > 0)
+        );
+    }).length;
+    if (offensiveCritAspdCount < 2) return false;
+    // Stay bruiser/frontline only if the team already drafted >= 2 allies and still has zero Tank/frontliner.
+    if (allyHeroes.length >= 2) {
+        const allyHasFrontline = allyHeroes.some(
+            (a) => a.tags.includes("tanky-frontline") || a.classes.includes("Tank")
+        );
+        if (!allyHasFrontline) return false;
+    }
+    return true;
+}
+
+function classifyHeroArchetype(hero: Hero, role: LaneRole, allyHeroes: Hero[] = []) {
+    const primaryClass = hero.classes[0];
+    const isMagicUser = hero.damageType === "magic" || hero.classes.includes("Mage");
+    const isMarksman = primaryClass === "Marksman";
+    const isHealerSupport =
+        primaryClass === "Support" &&
+        hero.tags.includes("shield-heal") &&
+        !hero.tags.includes("tanky-frontline");
+    const dpsCarryFighter = isDpsFighterCarry(hero, role, allyHeroes);
+    const isFrontliner =
+        !isHealerSupport &&
+        !dpsCarryFighter &&
+        (primaryClass === "Tank" ||
+            hero.tags.includes("tanky-frontline") ||
+            (role === "roam" &&
+                !isHealerSupport &&
+                !hero.classes.includes("Assassin") &&
+                !hero.classes.includes("Marksman") &&
+                !hero.classes.includes("Mage")) ||
+            (primaryClass === "Fighter" &&
+                hero.tags.includes("sustain-regen") &&
+                !hero.tags.includes("dive-assassin") &&
+                !isMagicUser));
+    const isCarry =
+        isMarksman ||
+        dpsCarryFighter ||
+        primaryClass === "Mage" ||
+        primaryClass === "Assassin" ||
+        (!isFrontliner && !isHealerSupport);
+
+    return { primaryClass, isMagicUser, isMarksman, isHealerSupport, isFrontliner, isCarry };
+}
+
+function inspectEnemyComposition(enemyHeroes: Hero[]): EnemyCompositionAnalysis {
     let physicalCount = 0;
     let magicCount = 0;
     let magicBurstCount = 0;
@@ -1157,6 +1269,7 @@ export function generateCounterBuildForDraft(
     let suppressCount = 0;
     let tankyCount = 0;
     let highMobilityCount = 0;
+    let diveCount = 0;
 
     for (const enemy of enemyHeroes) {
         const text = getAllSkillText(enemy);
@@ -1229,16 +1342,9 @@ export function generateCounterBuildForDraft(
             healShieldCount++;
         }
 
-        const cleanCcText = text.replace(
-            /(?:kebal|menghapus|imun|anti)[^.,;)]*(?:cc|crowd control|stun|slow|airborne|freeze|silence)/gi,
-            ""
-        );
         if (hasUnpurifiableCc(enemy)) {
             suppressCount++;
-        } else if (
-            tags.has("heavy-cc") ||
-            /airborne|freeze|petrify|transform|stun|silence|terrify|taunt|knock-up/.test(cleanCcText)
-        ) {
+        } else if (hasSignificantHardCc(enemy)) {
             heavyCcCount++;
         }
 
@@ -1249,30 +1355,191 @@ export function generateCounterBuildForDraft(
         if (tags.has("high-mobility") || tags.has("dive-assassin")) {
             highMobilityCount++;
         }
+        if (tags.has("dive-assassin")) {
+            diveCount++;
+        }
     }
 
-    const primaryClass = myHero.classes[0];
+    return {
+        physicalCount,
+        magicCount,
+        magicBurstCount,
+        magicDpsCount,
+        physSkillBurstCount,
+        atkSpeedCount,
+        critCount,
+        healShieldCount,
+        hasDedicatedHealer,
+        heavyCcCount,
+        suppressCount,
+        tankyCount,
+        highMobilityCount,
+        diveCount,
+    };
+}
+
+/**
+ * Single source of truth untuk rekomendasi Battle Spell di UI (/draft) & REST API (/api/draft/recommend).
+ */
+export function resolveBattleSpell(opts: {
+    hero: Hero;
+    role: LaneRole;
+    enemyHeroes: Hero[];
+    analysis?: EnemyCompositionAnalysis;
+}): { spell: string; reason: string } {
+    const { hero, role, enemyHeroes } = opts;
+    const analysis = opts.analysis ?? inspectEnemyComposition(enemyHeroes);
+    const { primaryClass, isMarksman, isFrontliner, isCarry } = classifyHeroArchetype(hero, role);
+
+    if (role === "jungle") {
+        if (analysis.highMobilityCount >= 2) {
+            return {
+                spell: "Retribution",
+                reason: "Wajib Jungler (1.000 + 200/mnt) — pakai Ice Retribution untuk mencuri Move SPD musuh lincah.",
+            };
+        }
+        if (analysis.tankyCount >= 2) {
+            return {
+                spell: "Retribution",
+                reason: "Wajib Jungler (1.000 + 200/mnt) — pakai Bloody Retribution untuk sustain & kontes objektif.",
+            };
+        }
+        return {
+            spell: "Retribution",
+            reason: "Wajib Jungler (1.000 + 200/mnt) — pakai Flame Retribution untuk unggul duel burst.",
+        };
+    }
+
+    if (enemyHeroes.length === 0) {
+        const defaultSpell = hero.emblem.battleSpells[0] ?? "Flicker";
+        return {
+            spell: defaultSpell,
+            reason: BATTLE_SPELLS[defaultSpell]?.usage ?? "Default rekomendasi hero sebelum musuh terlihat.",
+        };
+    }
+
+    const supportsPurify =
+        hero.emblem.battleSpells.includes("Purify") ||
+        (isCarry && analysis.heavyCcCount >= 3);
+
+    if (
+        analysis.heavyCcCount >= 2 &&
+        !hero.tags.includes("cc-immune") &&
+        supportsPurify
+    ) {
+        const suppressSuffix =
+            analysis.suppressCount > 0
+                ? " (catatan: tidak mempan terhadap Suppress)"
+                : "";
+        return {
+            spell: "Purify",
+            reason: `Musuh membawa ${analysis.heavyCcCount} sumber CC keras (non-Suppress) — Purify paling aman saat teamfight${suppressSuffix}.`,
+        };
+    }
+
+    if (
+        !hero.tags.includes("high-mobility") &&
+        (isMarksman || primaryClass === "Mage") &&
+        (analysis.highMobilityCount >= 2 || analysis.diveCount >= 2) &&
+        hero.emblem.battleSpells.includes("Sprint")
+    ) {
+        return {
+            spell: "Sprint",
+            reason: "CD 75 dtk: kebal slow & efektif untuk kiting hero pengejar.",
+        };
+    }
+
+    if (
+        isFrontliner &&
+        hero.emblem.battleSpells.includes("Vengeance") &&
+        (analysis.atkSpeedCount >= 2 ||
+            analysis.physSkillBurstCount >= 2 ||
+            analysis.physicalCount >= 3)
+    ) {
+        return {
+            spell: "Vengeance",
+            reason: "Damage reduction 35% + pantulan Magic Damage efektif menahan burst DPS musuh.",
+        };
+    }
+
+    const fallbackSpell = hero.emblem.battleSpells[0] ?? "Flicker";
+    if (fallbackSpell === "Purify" && analysis.heavyCcCount === 0) {
+        const alternative = hero.emblem.battleSpells.find((s) => s !== "Purify") ?? "Flicker";
+        return {
+            spell: alternative,
+            reason:
+                analysis.suppressCount > 0
+                    ? `Purify tidak mempan terhadap Suppress / Momen Beku — ${alternative} lebih efektif daripada Purify di match ini.`
+                    : `Musuh minim Hard CC — ${alternative} lebih fleksibel daripada Purify untuk match ini.`,
+        };
+    }
+
+    return {
+        spell: fallbackSpell,
+        reason: BATTLE_SPELLS[fallbackSpell]?.usage ?? "Pilihan paling konsisten sesuai kit dasar hero.",
+    };
+}
+
+export function generateCounterBuildForDraft(
+    myHero: Hero,
+    enemyHeroes: Hero[],
+    myRole?: LaneRole,
+    allyHeroes: Hero[] = [],
+    laneOpponent?: Hero
+): CounterBuildRecommendation {
+    const baseBuild = myHero.builds[0];
     const role = myRole ?? myHero.roles[0];
-    const isMagicUser = myHero.damageType === "magic" || myHero.classes.includes("Mage");
-    const isMarksman = primaryClass === "Marksman";
-    const isHealerSupport =
-        primaryClass === "Support" &&
-        myHero.tags.includes("shield-heal") &&
-        !myHero.tags.includes("tanky-frontline");
-    const isFrontliner =
-        !isHealerSupport &&
-        (primaryClass === "Tank" ||
-            myHero.tags.includes("tanky-frontline") ||
-            (role === "roam" && !isHealerSupport && !myHero.classes.includes("Assassin") && !myHero.classes.includes("Marksman") && !myHero.classes.includes("Mage")) ||
-            (primaryClass === "Fighter" &&
-                myHero.tags.includes("sustain-regen") &&
-                !myHero.tags.includes("dive-assassin") &&
-                !isMagicUser));
-    const isCarry =
-        isMarksman ||
-        primaryClass === "Mage" ||
-        primaryClass === "Assassin" ||
-        (!isFrontliner && !isHealerSupport);
+    const items = [...(baseBuild?.itemSlugs ?? [])];
+    const swappedIn: { slug: string; reason: string; priority?: "Early" | "Core" | "Late" }[] = [];
+    const emblemTweaks: string[] = [];
+    const enemyThreats: string[] = [];
+
+    if (enemyHeroes.length === 0) {
+        const defaultReserves = (baseBuild?.situationalSlugs ?? [])
+            .filter((s) => !items.includes(s))
+            .slice(0, 2)
+            .map((slug) => ({
+                slug,
+                tag: "Cadangan",
+                reason: "Opsi cadangan / swap late-game sesuai perkembangan match.",
+            }));
+        return {
+            itemSlugs: items,
+            swappedIn,
+            reserveItems: defaultReserves,
+            recommendedEmblem: {
+                mainEmblem: myHero.emblem.mainEmblem,
+                talents: [...myHero.emblem.talents] as [string, string, string],
+                changed: false,
+                reason: myHero.emblem.note,
+            },
+            battleSpell: resolveBattleSpell({ hero: myHero, role, enemyHeroes }),
+            roamBlessing: resolveRoamBlessing({ hero: myHero, role, enemyHeroes }),
+            emblemTweaks: [myHero.emblem.note],
+            enemyThreats,
+        };
+    }
+
+    // 1. Analisis komposisi 1-5 hero musuh (tags + deskripsi skill aktual yang disanitasi)
+    const analysis = inspectEnemyComposition(enemyHeroes);
+    const {
+        physicalCount,
+        magicCount,
+        magicBurstCount,
+        magicDpsCount,
+        physSkillBurstCount,
+        atkSpeedCount,
+        critCount,
+        healShieldCount,
+        hasDedicatedHealer,
+        heavyCcCount,
+        suppressCount,
+        tankyCount,
+        highMobilityCount,
+    } = analysis;
+
+    const { isMagicUser, isMarksman, isHealerSupport, isFrontliner, isCarry } =
+        classifyHeroArchetype(myHero, role, allyHeroes);
 
     const heroDNA = analyzeHeroDNA(myHero);
     const threatCounts = {
@@ -1292,7 +1559,12 @@ export function generateCounterBuildForDraft(
 
     // Helper anti-timpa + prioritas ganti dead defense slot + proteksi core Carry
     const lockedSlots = new Set<number>(isCarry && items.length >= 6 ? [0, 1, 2] : [0, 1]);
-    const ensureItem = (slug: string, reason: string, preferredIndex = items.length - 1) => {
+    const ensureItem = (
+        slug: string,
+        reason: string,
+        preferredIndex = items.length - 1,
+        priority: "Early" | "Core" | "Late" = preferredIndex <= 2 ? "Early" : preferredIndex >= 5 ? "Late" : "Core"
+    ) => {
         if (items.includes(slug) || hasDuplicateUniquePassive(items, slug)) return;
 
         const minSlot = isFrontliner ? 1 : 2;
@@ -1307,7 +1579,7 @@ export function generateCounterBuildForDraft(
         if (freeIdx === undefined) return;
         items[freeIdx] = slug;
         lockedSlots.add(freeIdx);
-        swappedIn.push({ slug, reason });
+        swappedIn.push({ slug, reason, priority });
     };
 
     const applySemanticNeed = (
@@ -1335,7 +1607,10 @@ export function generateCounterBuildForDraft(
     };
 
     // 2. Penyesuaian Sepatu (Slot 0) langsung dari indeks ITEMS kategori movement
-    const isBoots = (s: string) => s.includes("boots") || s.includes("shoes");
+    const isBoots = (s: string) =>
+        INDEXED_ITEM_MAP[s]?.item.category === "movement" ||
+        s.includes("boots") ||
+        s.includes("shoes");
     if (items.length > 0 && isBoots(items[0])) {
         const bestBoots = pickBestBootsForMatchup({
             currentBootsSlug: items[0],
@@ -1344,7 +1619,7 @@ export function generateCounterBuildForDraft(
         });
         if (bestBoots) {
             items[0] = bestBoots.slug;
-            swappedIn.push(bestBoots);
+            swappedIn.push({ ...bestBoots, priority: "Early" });
         }
     }
 
@@ -1488,46 +1763,13 @@ export function generateCounterBuildForDraft(
         }
     }
 
-    // 8. Rekomendasi Battle Spell Adaptif
-    let battleSpell = {
-        spell: myHero.emblem.battleSpells[0] ?? "Flicker",
-        reason: "Pilihan paling konsisten sesuai kit dasar hero.",
-    };
-
-    if (role === "jungle") {
-        battleSpell = {
-            spell: "Retribution",
-            reason:
-                highMobilityCount >= 2
-                    ? "Wajib Jungler (1.000 + 200/mnt) — pakai Ice Retribution untuk mencuri Move SPD musuh lincah."
-                    : tankyCount >= 2
-                        ? "Wajib Jungler (1.000 + 200/mnt) — pakai Bloody Retribution untuk sustain & kontes objektif."
-                        : "Wajib Jungler (1.000 + 200/mnt) — pakai Flame Retribution untuk unggul duel burst.",
-        };
-    } else if (heavyCcCount >= 2 && isCarry && !myHero.tags.includes("cc-immune")) {
-        battleSpell = {
-            spell: "Purify",
-            reason: `Musuh membawa ${heavyCcCount} sumber CC keras (non-Suppress) — Purify paling aman saat teamfight.`,
-        };
-    } else if (
-        !myHero.tags.includes("high-mobility") &&
-        (isMarksman || primaryClass === "Mage") &&
-        highMobilityCount >= 2
-    ) {
-        battleSpell = {
-            spell: "Sprint",
-            reason: "CD 75 dtk: kebal slow & efektif untuk kiting hero pengejar.",
-        };
-    } else if (
-        isFrontliner &&
-        myHero.emblem.battleSpells.includes("Vengeance") &&
-        (atkSpeedCount >= 2 || physSkillBurstCount >= 2)
-    ) {
-        battleSpell = {
-            spell: "Vengeance",
-            reason: "Damage reduction 35% + pantulan Magic Damage sangat efektif saat menahan burst DPS musuh.",
-        };
-    }
+    // 8. Rekomendasi Battle Spell Adaptif — satu sumber logika dengan recommendDraftPicks & API
+    const battleSpell = resolveBattleSpell({
+        hero: myHero,
+        role,
+        enemyHeroes,
+        analysis,
+    });
 
     // 9. Setup Emblem Dinamis 5v5 (Semantic Scorer dari EMBLEM_SETS, EMBLEM_TALENTS, & Hero DNA)
     const dynEmblemEval = scoreDynamicEmblem5v5({
@@ -1633,6 +1875,7 @@ export function generateCounterBuildForDraft(
             reason: emblemReason,
         },
         battleSpell,
+        roamBlessing: resolveRoamBlessing({ hero: myHero, role, analysis }),
         emblemTweaks,
         enemyThreats,
     };

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { SYNC_INFO } from "@/data/heroes";
+import { SYNC_INFO } from "@/data/heroes-lite";
 import { PatchStatus } from "@/types/mlbb";
 
 const STATUS_STYLE: Record<PatchStatus, { label: string; cls: string }> = {

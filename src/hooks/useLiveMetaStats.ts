@@ -1,18 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     HERO_RANK_STATS,
     type HeroRankStats,
     type RankBracket,
     SYNC_INFO,
-} from "@/data/heroes";
+    computeRankHealth,
+    resolveDefaultMetaRank,
+} from "@/data/heroes-lite";
 
 type RankStatsMap = Record<string, Partial<Record<RankBracket, HeroRankStats>>>;
 
 interface LiveMetaPayload {
     source?: "live" | "snapshot";
     syncedAt?: string | null;
+    defaultRank?: RankBracket;
     rankStats?: RankStatsMap;
 }
 
@@ -23,6 +26,9 @@ export function useLiveMetaStats() {
     const [syncedAt, setSyncedAt] = useState<string | null>(SYNC_INFO.syncedAt ?? null);
     const [source, setSource] = useState<"live" | "snapshot">("snapshot");
     const [isRefreshing, setIsRefreshing] = useState(false);
+
+    const rankHealth = useMemo(() => computeRankHealth(rankStats), [rankStats]);
+    const defaultRank = useMemo(() => resolveDefaultMetaRank(rankHealth), [rankHealth]);
 
     const applyPayload = useCallback((json: LiveMetaPayload) => {
         if (!json.rankStats || Object.keys(json.rankStats).length < 50) return;
@@ -83,6 +89,8 @@ export function useLiveMetaStats() {
 
     return {
         rankStats,
+        rankHealth,
+        defaultRank,
         syncedAt,
         source,
         isRefreshing,

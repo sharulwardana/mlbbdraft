@@ -11,8 +11,53 @@ const DIR_HEROES = path.resolve("public/images/heroes");
 const DIR_SKILLS = path.resolve("public/images/skills");
 const DIR_LANES = path.resolve("public/images/lanes");
 const OUT_SYNC = path.resolve("src/data/official-sync.json");
+const OUT_SYNC_SLIM = path.resolve("src/data/official-sync-slim.json");
 const OUT_PORTRAITS = path.resolve("src/data/hero-portraits.ts");
 const OUT_DEBUG = path.resolve("scripts/debug-api-sample.json");
+
+function resolvePatchVersion() {
+    const cliArg = process.argv.find((arg) => arg.startsWith("--patch="));
+    const fromCli = cliArg ? cliArg.slice("--patch=".length).trim() : "";
+    const fromEnv = (process.env.MLBB_PATCH_VERSION || "").trim();
+    if (fromCli || fromEnv) {
+        return { version: fromCli || fromEnv, explicit: true };
+    }
+    if (fs.existsSync(OUT_SYNC)) {
+        try {
+            const existing = JSON.parse(fs.readFileSync(OUT_SYNC, "utf8"));
+            if (existing?.patchVersion) {
+                return { version: String(existing.patchVersion), explicit: false };
+            }
+        } catch {
+            // Fall through to default version.
+        }
+    }
+    return { version: "2.2.38", explicit: false };
+}
+
+function buildSlimPayload(payload) {
+    return {
+        syncedAt: payload.syncedAt,
+        patchVersion: payload.patchVersion,
+        lanes: payload.lanes,
+        heroes: (payload.heroes || []).map((h) => ({
+            id: h.id,
+            slug: h.slug,
+            name: h.name,
+            classes: h.classes,
+            roles: h.roles,
+            specialty: h.specialty,
+            difficulty: h.difficulty,
+            image: h.image,
+            stats: h.stats,
+            statsMythic: h.statsMythic,
+            statsByRank: h.statsByRank,
+            topWeakAgainst: (h.counters?.weakAgainst || [])
+                .slice(0, 3)
+                .map((c) => c.heroSlug),
+        })),
+    };
+}
 
 for (const dir of [DIR_HEROES, DIR_SKILLS, DIR_LANES]) {
     fs.mkdirSync(dir, { recursive: true });
@@ -629,14 +674,19 @@ async function main() {
         delete hero.portraitUrl;
     });
 
+    const { version: patchVersion, explicit: patchExplicit } = resolvePatchVersion();
+
     const payload = {
         syncedAt: new Date().toISOString(),
-        patchVersion: "2.2.38",
+        patchVersion,
         lanes: localLanes,
         heroes: parsedHeroes.sort((a, b) => a.id - b.id),
     };
 
+    const slimPayload = buildSlimPayload(payload);
+
     fs.writeFileSync(OUT_SYNC, JSON.stringify(payload, null, 2), "utf8");
+    fs.writeFileSync(OUT_SYNC_SLIM, JSON.stringify(slimPayload), "utf8");
 
     fs.writeFileSync(
         OUT_PORTRAITS,
@@ -651,7 +701,11 @@ async function main() {
     console.log("4/4 Sinkronisasi selesai!");
     console.log(`  - Portrait Hero HD: ${portraitOk}/${parsedHeroes.length}`);
     console.log(`  - Ikon Skill Resmi: ${skillIconOk}`);
-    console.log(`  - Output JSON:      src/data/official-sync.json`);
+    console.log(`  - Patch Version:    ${patchVersion}${patchExplicit ? " (explicit)" : " (dipertahankan)"}`);
+    if (!patchExplicit) {
+        console.log("  - Catatan: gunakan --patch=X.Y.Z atau env MLBB_PATCH_VERSION jika Moonton merilis patch baru.");
+    }
+    console.log(`  - Output JSON:      src/data/official-sync.json & official-sync-slim.json`);
 }
 
 main().catch((err) => {

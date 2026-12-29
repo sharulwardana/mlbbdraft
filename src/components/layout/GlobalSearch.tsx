@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Compass, Search, Swords, Trophy, X } from "lucide-react";
-import { HEROES, SYNC_INFO } from "@/data/heroes";
+import { HEROES_LITE as HEROES, SYNC_INFO } from "@/data/heroes-lite";
 import { ITEMS } from "@/data/items";
 import { ROLE_META } from "@/data/emblems";
 import { HeroAvatar, TierBadge } from "@/components/heroes/HeroAvatar";

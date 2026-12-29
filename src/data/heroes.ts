@@ -1,9 +1,37 @@
 import officialSyncRaw from "@/data/official-sync.json";
 import { HERO_ROSTER, HeroRosterEntry } from "@/data/hero-roster";
+import { HERO_ARCHETYPE_OVERRIDES } from "@/data/hero-builds-2223";
+import { PATCH_2223_HERO_META } from "@/data/patch-meta";
 import {
-    HERO_ARCHETYPE_OVERRIDES,
-    PATCH_2223_HERO_META,
-} from "@/data/hero-builds-2223";
+    DEFAULT_META_RANK,
+    HERO_RANK_STATS,
+    RANK_BRACKET_HEALTH,
+    RANK_BRACKET_META,
+    RANK_BRACKET_ORDER,
+    ROLE_ACCENT,
+    SLUG_ALIASES,
+    SYNC_INFO,
+    TIER_BASE_STATS,
+    TIER_ORDER,
+    computeTierFromLiveStats,
+    type HeroRankStats,
+    type RankBracket,
+    type RankBracketHealth,
+} from "@/data/heroes-lite";
+
+export {
+    DEFAULT_META_RANK,
+    HERO_RANK_STATS,
+    RANK_BRACKET_HEALTH,
+    RANK_BRACKET_META,
+    RANK_BRACKET_ORDER,
+    SYNC_INFO,
+    TIER_ORDER,
+    computeTierFromLiveStats,
+    type HeroRankStats,
+    type RankBracket,
+    type RankBracketHealth,
+};
 import {
     DamageType,
     Hero,
@@ -15,32 +43,12 @@ import {
     HeroSynergyRef,
     LaneRole,
     PlaystyleTag,
-    TierRank,
 } from "@/types/mlbb";
 
 type HeroDetailOverride = Omit<
     Hero,
     "id" | "slug" | "name" | "classes" | "roles" | "releaseYear" | "dataStatus"
 >;
-
-const ROLE_ACCENT: Record<LaneRole, string> = {
-    gold: "#f5b942",
-    exp: "#f97316",
-    mid: "#38bdf8",
-    jungle: "#a855f7",
-    roam: "#2dd4bf",
-};
-
-const TIER_BASE_STATS: Record<
-    TierRank,
-    { wr: number; pr: number; br: number }
-> = {
-    "S+": { wr: 54.0, pr: 2.8, br: 48.0 },
-    S: { wr: 52.1, pr: 2.2, br: 16.5 },
-    A: { wr: 50.6, pr: 1.5, br: 5.2 },
-    B: { wr: 49.2, pr: 0.9, br: 1.4 },
-    C: { wr: 47.8, pr: 0.5, br: 0.4 },
-};
 
 // Profil detail lengkap (nanti terus ditambah per batch sesuai patch terbaru)
 const DETAILED_HERO_OVERRIDES: Record<string, HeroDetailOverride> = {
@@ -1844,119 +1852,6 @@ const OFFICIAL_BY_SLUG = new Map(
     (OFFICIAL_SYNC.heroes ?? []).map((h) => [h.slug, h])
 );
 
-export type RankBracket = "epic" | "legend" | "mythic" | "honor" | "glory";
-
-export interface HeroRankStats {
-    winRate: number;
-    pickRate: number;
-    banRate: number;
-}
-
-export interface RankBracketHealth {
-    total: number;
-    zeroOrExtremeCount: number;
-    outlierCount: number;
-    minWr: number;
-    maxWr: number;
-    isLowSample: boolean;
-}
-
-export const RANK_BRACKET_ORDER: RankBracket[] = [
-    "epic",
-    "legend",
-    "mythic",
-    "honor",
-    "glory",
-];
-
-type SyncHeroWithRanks = {
-    slug: string;
-    stats?: HeroRankStats;
-    statsMythic?: HeroRankStats;
-    statsByRank?: Partial<Record<RankBracket, HeroRankStats>>;
-};
-
-export const HERO_RANK_STATS: Record<
-    string,
-    Partial<Record<RankBracket, HeroRankStats>>
-> = Object.fromEntries(
-    ((OFFICIAL_SYNC.heroes ?? []) as SyncHeroWithRanks[]).map((h) => [
-        h.slug,
-        {
-            ...(h.statsByRank ?? {}),
-            ...(h.statsMythic && !h.statsByRank?.mythic ? { mythic: h.statsMythic } : {}),
-            ...(h.stats && !h.statsByRank?.glory ? { glory: h.stats } : {}),
-        },
-    ])
-);
-
-function evaluateBracketHealth(bracket: RankBracket): RankBracketHealth {
-    const samples = Object.values(HERO_RANK_STATS)
-        .map((m) => m[bracket])
-        .filter((x): x is HeroRankStats => Boolean(x));
-    if (samples.length === 0) {
-        return { total: 0, zeroOrExtremeCount: 0, outlierCount: 0, minWr: 0, maxWr: 0, isLowSample: true };
-    }
-    let zeroOrExtremeCount = 0;
-    let outlierCount = 0;
-    let minWr = Infinity;
-    let maxWr = -Infinity;
-    for (const st of samples) {
-        if (st.winRate === 0 || st.winRate === 100) zeroOrExtremeCount++;
-        if (st.winRate < 30 || st.winRate > 70) outlierCount++;
-        if (st.winRate < minWr) minWr = st.winRate;
-        if (st.winRate > maxWr) maxWr = st.winRate;
-    }
-    return {
-        total: samples.length,
-        zeroOrExtremeCount,
-        outlierCount,
-        minWr,
-        maxWr,
-        isLowSample: zeroOrExtremeCount >= 5 || outlierCount >= 5,
-    };
-}
-
-export const RANK_BRACKET_HEALTH: Record<RankBracket, RankBracketHealth> = {
-    epic: evaluateBracketHealth("epic"),
-    legend: evaluateBracketHealth("legend"),
-    mythic: evaluateBracketHealth("mythic"),
-    honor: evaluateBracketHealth("honor"),
-    glory: evaluateBracketHealth("glory"),
-};
-
-// Automatically pick the highest rank bracket with healthy sample size
-// (falls back from Glory+ to Mythic right after season reset, promotes back automatically later).
-export const DEFAULT_META_RANK: RankBracket =
-    (["glory", "honor", "mythic", "legend", "epic"] as RankBracket[]).find(
-        (rk) => !RANK_BRACKET_HEALTH[rk].isLowSample
-    ) ?? "mythic";
-
-const SLUG_ALIASES: Record<string, string> = {
-    "popol-and-kupa": "popol-kupa",
-};
-
-export function computeTierFromLiveStats(
-    winRate: number,
-    banRate: number,
-    fallback: TierRank,
-    pickRate?: number
-): TierRank {
-    if (!Number.isFinite(winRate) || winRate <= 0) return fallback;
-    const pr = typeof pickRate === "number" && Number.isFinite(pickRate) ? pickRate : 1.0;
-    if (banRate >= 35 || (winRate >= 53.8 && banRate >= 10) || (winRate >= 53.0 && pr >= 1.5 && banRate >= 8)) {
-        return "S+";
-    }
-    if (banRate >= 15 || (winRate >= 51.8 && (pr >= 0.7 || banRate >= 5)) || (winRate >= 53.2 && pr >= 0.35)) {
-        return "S";
-    }
-    if (banRate >= 4 || (winRate >= 49.8 && (pr >= 0.4 || banRate >= 1.5)) || winRate >= 51.5) {
-        return "A";
-    }
-    if (winRate >= 48.0) return "B";
-    return "C";
-}
-
 function applyPatch2223SkillFixes(slug: string, skills: HeroSkill[]): HeroSkill[] {
     return skills.map((sk) => {
         if (slug === "popol-kupa" && sk.slot === "Ultimate" && /Popol's Surprise/i.test(sk.name)) {
@@ -2121,70 +2016,3 @@ export const HERO_MYTHIC_STATS: Record<
         .filter((h) => h.statsMythic)
         .map((h) => [h.slug, h.statsMythic!])
 );
-
-export const RANK_BRACKET_META: Record<
-    RankBracket,
-    {
-        label: string;
-        shortLabel: string;
-        range: string;
-        isHonorBattlefield: boolean;
-        banRule: string;
-        battlefieldNote: string;
-        skillNote: string;
-    }
-> = {
-    epic: {
-        label: "Epic",
-        shortLabel: "Epic",
-        range: "Di bawah Mythic (bigrank 5)",
-        isHonorBattlefield: false,
-        banRule: "Draft Pick Standar",
-        battlefieldNote: "Aturan Battlefield standar (Siege Minion Gold Lane +40% Gold).",
-        skillNote: "Semua angka skill hero memakai nilai standar tanpa modifikasi Mythical Honor Battlefield.",
-    },
-    legend: {
-        label: "Legend",
-        shortLabel: "Legend",
-        range: "Di bawah Mythic (bigrank 6)",
-        isHonorBattlefield: false,
-        banRule: "Draft Pick Standar",
-        battlefieldNote: "Aturan Battlefield standar (Siege Minion Gold Lane +40% Gold).",
-        skillNote: "Semua angka skill hero memakai nilai standar; mulai banyak counter-pick tapi makro masih variatif.",
-    },
-    mythic: {
-        label: "Mythic",
-        shortLabel: "Mythic",
-        range: "0-24 Bintang (bigrank 7)",
-        isHonorBattlefield: false,
-        banRule: "10 Ban Penuh",
-        battlefieldNote: "Sistem 10 Ban penuh aktif; ekonomi Gold Lane masih di aturan standar (+40% Siege Gold).",
-        skillNote: "Angka skill hero masih standar; dominasi bergeser ke hero objektif & teamfight terkoordinasi.",
-    },
-    honor: {
-        label: "Mythical Honor",
-        shortLabel: "Honor",
-        range: "25-49 Bintang (bigrank 8)",
-        isHonorBattlefield: true,
-        banRule: "10 Ban Penuh · Honor Battlefield",
-        battlefieldNote: "Mythical Honor Battlefield aktif (Patch 2.2.38): Bonus Gold Siege Minion Gold Lane +60% di early game & penyesuaian hero khusus Honor.",
-        skillNote: "Penyesuaian skill khusus Honor (Patch 2.2.38): CD Skill 2 Ixia turun 11-9 dtk -> 9-7 dtk (Melissa dihapus karena buff-nya kini berlaku di semua rank).",
-    },
-    glory: {
-        label: "Glory & Immortal",
-        shortLabel: "Glory+",
-        range: "50+ & 100+ Bintang (bigrank 9)",
-        isHonorBattlefield: true,
-        banRule: "10 Ban Penuh · Honor Battlefield",
-        battlefieldNote: "Mythical Honor Battlefield aktif (API resmi Moonton menggabungkan statistik Glory & Immortal di bigrank 9): Siege Gold Lane +60% di early game.",
-        skillNote: "Penyesuaian skill khusus Honor (Patch 2.2.38): CD Skill 2 Ixia 11-9 dtk -> 9-7 dtk, dengan prioritas ban ekstrem pada hero makro & mobilitas tinggi.",
-    },
-};
-
-export const SYNC_INFO = {
-    patchVersion: OFFICIAL_SYNC.patchVersion ?? "2.2.38",
-    syncedAt: OFFICIAL_SYNC.syncedAt,
-    heroCount: HEROES.length,
-};
-
-export const TIER_ORDER = ["S+", "S", "A", "B", "C"] as const;

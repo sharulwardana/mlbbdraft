@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HEROES, SYNC_INFO } from "@/data/heroes";
+import { HEROES_LITE as HEROES, SYNC_INFO } from "@/data/heroes-lite";
 import { ITEMS } from "@/data/items";
 import { BrandLogo } from "@/components/layout/Navbar";
 

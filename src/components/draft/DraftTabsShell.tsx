@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { HEROES, SYNC_INFO } from "@/data/heroes";
+import { HEROES_LITE as HEROES, SYNC_INFO } from "@/data/heroes-lite";
 import { DraftAssistant } from "@/components/draft/DraftAssistant";
 import { BanPriorityBoard } from "@/components/draft/BanPriorityBoard";
 import { cn } from "@/lib/utils";

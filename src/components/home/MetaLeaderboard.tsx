@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import {
     DEFAULT_META_RANK,
-    HEROES,
+    HEROES_LITE as HEROES,
     RANK_BRACKET_HEALTH,
     RANK_BRACKET_META,
     RANK_BRACKET_ORDER,
@@ -25,7 +25,7 @@ import {
     SYNC_INFO,
     TIER_ORDER,
     computeTierFromLiveStats,
-} from "@/data/heroes";
+} from "@/data/heroes-lite";
 import { useLiveMetaStats } from "@/hooks/useLiveMetaStats";
 import { ITEMS } from "@/data/items";
 import { ROLE_LIST, ROLE_META } from "@/data/emblems";
@@ -74,9 +74,16 @@ export function MetaLeaderboard() {
     const [query, setQuery] = useState("");
     const [limit, setLimit] = useState(15);
 
-    const { rankStats, source: metaSource, isRefreshing, refresh } = useLiveMetaStats();
+    const {
+        rankStats,
+        defaultRank: liveDefaultRank,
+        rankHealth: liveRankHealth,
+        source: metaSource,
+        isRefreshing,
+        refresh,
+    } = useLiveMetaStats();
     const activeRankMeta = RANK_BRACKET_META[rankBracket];
-    const activeRankHealth = RANK_BRACKET_HEALTH[rankBracket];
+    const activeRankHealth = liveRankHealth[rankBracket] ?? RANK_BRACKET_HEALTH[rankBracket];
 
     const rankedHeroes = useMemo(() => {
         return HEROES.map((hero) => {
@@ -250,10 +257,10 @@ export function MetaLeaderboard() {
                     </p>
                     <button
                         type="button"
-                        onClick={() => setRankBracket(DEFAULT_META_RANK)}
+                        onClick={() => setRankBracket(liveDefaultRank)}
                         className="self-start sm:self-auto rounded border border-role-gold/50 bg-role-gold/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-role-gold hover:bg-role-gold hover:text-[#090a0d] transition-colors shrink-0"
                     >
-                        Gunakan {RANK_BRACKET_META[DEFAULT_META_RANK].shortLabel}
+                        Gunakan {RANK_BRACKET_META[liveDefaultRank].shortLabel}
                     </button>
                 </div>
             )}
