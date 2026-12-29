@@ -3,7 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { HEROES, HERO_MAP, HERO_MYTHIC_STATS, SYNC_INFO } from "@/data/heroes";
+import {
+    DEFAULT_META_RANK,
+    HEROES,
+    HERO_MAP,
+    HERO_RANK_STATS,
+    RANK_BRACKET_META,
+    SYNC_INFO,
+} from "@/data/heroes";
 import { HeroAvatar, RolePill, TierBadge } from "@/components/heroes/HeroAvatar";
 import { PatchBadge } from "@/components/heroes/PatchBadge";
 import { SkillCard } from "@/components/heroes/SkillCard";
@@ -29,7 +36,7 @@ export async function generateMetadata({
     }
     return {
         title: `${hero.name} Build, Emblem & Counter Patch ${SYNC_INFO.patchVersion} (Tier ${hero.tier})`,
-        description: `Statistik Mythical Glory+, skill Patch ${SYNC_INFO.patchVersion}, kurva power spike, counter, build item, dan emblem untuk ${hero.name}.`,
+        description: `Statistik ${RANK_BRACKET_META[DEFAULT_META_RANK].label}, skill Patch ${SYNC_INFO.patchVersion}, kurva power spike, counter, build item, dan emblem untuk ${hero.name}.`,
     };
 }
 
@@ -58,7 +65,13 @@ async function HeroDetailContent({
         notFound();
     }
 
-    const mythicStats = HERO_MYTHIC_STATS[hero.slug];
+    const primaryRankShort =
+        DEFAULT_META_RANK === "glory"
+            ? "G+"
+            : RANK_BRACKET_META[DEFAULT_META_RANK].shortLabel;
+    const secondaryRankKey = DEFAULT_META_RANK === "glory" ? "mythic" : "legend";
+    const secondaryStats = HERO_RANK_STATS[hero.slug]?.[secondaryRankKey];
+    const secondaryLabel = RANK_BRACKET_META[secondaryRankKey].shortLabel;
 
     return (
         <div className="container-mlbb py-5 md:py-7 space-y-5">
@@ -125,7 +138,7 @@ async function HeroDetailContent({
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-md border border-white/10 bg-white/10 lg:min-w-95 xl:min-w-110 shrink-0">
                         <div className="bg-surface-0 px-3.5 py-3 min-w-0">
                             <p className="font-mono text-[10px] uppercase tracking-wider text-ink-muted whitespace-nowrap">
-                                Win Rate (G+)
+                                Win Rate ({primaryRankShort})
                             </p>
                             <p
                                 className={cn(
@@ -135,9 +148,9 @@ async function HeroDetailContent({
                             >
                                 {hero.stats.winRate.toFixed(1)}%
                             </p>
-                            {mythicStats && (
+                            {secondaryStats && (
                                 <p className="mt-1 font-mono text-[9.5px] text-ink-muted tabular-nums">
-                                    Mythic {mythicStats.winRate.toFixed(1)}%
+                                    {secondaryLabel} {secondaryStats.winRate.toFixed(1)}%
                                 </p>
                             )}
                         </div>
@@ -149,9 +162,9 @@ async function HeroDetailContent({
                             <p className="mt-1 font-display text-2xl font-extrabold leading-none text-enemy tabular-nums">
                                 {hero.stats.banRate.toFixed(1)}%
                             </p>
-                            {mythicStats && (
+                            {secondaryStats && (
                                 <p className="mt-1 font-mono text-[9.5px] text-ink-muted tabular-nums">
-                                    Mythic {mythicStats.banRate.toFixed(1)}%
+                                    {secondaryLabel} {secondaryStats.banRate.toFixed(1)}%
                                 </p>
                             )}
                         </div>
@@ -163,9 +176,9 @@ async function HeroDetailContent({
                             <p className="mt-1 font-display text-2xl font-extrabold leading-none text-role-mid tabular-nums">
                                 {hero.stats.pickRate.toFixed(1)}%
                             </p>
-                            {mythicStats && (
+                            {secondaryStats && (
                                 <p className="mt-1 font-mono text-[9.5px] text-ink-muted tabular-nums">
-                                    Mythic {mythicStats.pickRate.toFixed(1)}%
+                                    {secondaryLabel} {secondaryStats.pickRate.toFixed(1)}%
                                 </p>
                             )}
                         </div>

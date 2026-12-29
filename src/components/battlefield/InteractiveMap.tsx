@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, HelpCircle, X } from "lucide-react";
@@ -282,6 +282,15 @@ export function InteractiveMap() {
         setDetailTab("detail");
     };
 
+    useEffect(() => {
+        if (!showAdjustments) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setShowAdjustments(false);
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [showAdjustments]);
+
     const handleModeChange = (nextMode: MapMode) => {
         if (nextMode === activeMode && !activeAnnualId) return;
         setActiveMode(nextMode);
@@ -412,7 +421,6 @@ export function InteractiveMap() {
                     <div className="overflow-hidden rounded-lg border border-white/10 bg-surface-1">
                         <div className="relative w-full aspect-1600/1104 overflow-hidden bg-[#0b1320]">
                             <AnimatePresence mode="sync">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <motion.img
                                     key={currentMapSrc}
                                     src={currentMapSrc}
@@ -463,16 +471,16 @@ export function InteractiveMap() {
                                             className={cn(
                                                 "group absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
                                                 isLaneMode
-                                                    ? "h-7 w-7 sm:h-9 sm:w-9 rounded-md border bg-[#0c111b]/92 p-1"
+                                                    ? "h-6.5 w-6.5 xs:h-7 xs:w-7 sm:h-9 sm:w-9 rounded-md border bg-[#0c111b]/92 p-1"
                                                     : isHonorMode
-                                                        ? "h-6 w-6 sm:h-7.5 sm:w-7.5 rounded-full"
-                                                        : "h-6.5 w-6.5 sm:h-9 sm:w-9 rounded-full border bg-[#0c111b]/92 overflow-hidden p-0.5",
+                                                        ? "h-5 w-5 xs:h-6 xs:w-6 sm:h-7.5 sm:w-7.5 rounded-full"
+                                                        : "h-3 w-3 xs:h-3.5 xs:w-3.5 sm:h-7 sm:w-7 md:h-8 md:w-8 lg:h-7 lg:w-7 xl:h-9 xl:w-9 rounded-full border bg-[#0c111b]/92 overflow-hidden p-0.5",
                                                 isHonorMode
                                                     ? isSelected
-                                                        ? "z-30 scale-115 ring-2 ring-[#9ff2d2]"
+                                                        ? "z-30 scale-105 sm:scale-115 ring-2 ring-[#9ff2d2]"
                                                         : "z-20 hover:z-25 hover:scale-110"
                                                     : isSelected
-                                                        ? "z-30 scale-115 border-role-gold ring-2 ring-role-gold/70"
+                                                        ? "z-30 scale-105 sm:scale-115 border-role-gold ring-2 ring-role-gold/70"
                                                         : isTimeHighlight
                                                             ? "z-20 scale-106 border-role-gold/80"
                                                             : "z-10 border-white/30 hover:z-25 hover:scale-110 hover:border-role-gold/80"

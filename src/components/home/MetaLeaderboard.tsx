@@ -8,15 +8,17 @@ import {
     ArrowUp,
     ArrowUpRight,
     Ban,
-    Compass,
+    Compass,
+    RefreshCw,
     Search,
     ShieldAlert,
     Swords,
     X,
 } from "lucide-react";
 import {
+    DEFAULT_META_RANK,
     HEROES,
-    HERO_RANK_STATS,
+    RANK_BRACKET_HEALTH,
     RANK_BRACKET_META,
     RANK_BRACKET_ORDER,
     type RankBracket,
@@ -24,6 +26,7 @@ import {
     TIER_ORDER,
     computeTierFromLiveStats,
 } from "@/data/heroes";
+import { useLiveMetaStats } from "@/hooks/useLiveMetaStats";
 import { ITEMS } from "@/data/items";
 import { ROLE_LIST, ROLE_META } from "@/data/emblems";
 import { useDraftStore } from "@/store/useDraftStore";
@@ -63,7 +66,7 @@ export function MetaLeaderboard() {
     const router = useRouter();
     const { setSelectedRole } = useDraftStore();
 
-    const [rankBracket, setRankBracket] = useState<RankBracket>("glory");
+    const [rankBracket, setRankBracket] = useState<RankBracket>(DEFAULT_META_RANK);
     const [roleFilter, setRoleFilter] = useState<LaneRole | "all">("all");
     const [onlyPatch, setOnlyPatch] = useState(false);
     const [sortCol, setSortCol] = useState<SortCol>("winRate");
@@ -71,23 +74,23 @@ export function MetaLeaderboard() {
     const [query, setQuery] = useState("");
     const [limit, setLimit] = useState(15);
 
+    const { rankStats, source: metaSource, isRefreshing, refresh } = useLiveMetaStats();
     const activeRankMeta = RANK_BRACKET_META[rankBracket];
+    const activeRankHealth = RANK_BRACKET_HEALTH[rankBracket];
 
     const rankedHeroes = useMemo(() => {
         return HEROES.map((hero) => {
-            if (rankBracket !== "glory") {
-                const rs = HERO_RANK_STATS[hero.slug]?.[rankBracket];
-                if (rs) {
-                    return {
-                        ...hero,
-                        stats: { ...hero.stats, ...rs },
-                        tier: computeTierFromLiveStats(rs.winRate, rs.banRate, hero.tier, rs.pickRate),
-                    };
-                }
+            const rs = rankStats[hero.slug]?.[rankBracket];
+            if (rs) {
+                return {
+                    ...hero,
+                    stats: { ...hero.stats, ...rs },
+                    tier: computeTierFromLiveStats(rs.winRate, rs.banRate, hero.tier, rs.pickRate),
+                };
             }
             return hero;
         });
-    }, [rankBracket]);
+    }, [rankBracket, rankStats]);
 
     const tableHeroes = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -142,9 +145,37 @@ export function MetaLeaderboard() {
             {/* Editorial Command Header */}
             <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/8 pb-4">
                 <div className="min-w-0 space-y-1">
-                    <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink-muted">
-                        Patch {SYNC_INFO.patchVersion} · {HEROES.length} Hero · {activeRankMeta.label}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-ink-muted">
+                        <span>
+                            Patch {SYNC_INFO.patchVersion} · {HEROES.length} Hero · {activeRankMeta.label}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => void refresh()}
+                            disabled={isRefreshing}
+                            title={
+                                metaSource === "live"
+                                    ? "Statistik live dari API Moonton (auto-refresh 5 mnt). Klik untuk segarkan."
+                                    : "Memakai snapshot lokal (klik untuk mencoba sinkronisasi live)."
+                            }
+                            className={cn(
+                                "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider transition-colors disabled:opacity-60",
+                                metaSource === "live"
+                                    ? "border-positive/40 bg-positive/10 text-positive hover:bg-positive/20"
+                                    : "border-white/12 bg-surface-1 text-ink-secondary hover:text-white"
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    "h-1.5 w-1.5 rounded-full",
+                                    metaSource === "live" ? "bg-positive motion-safe:animate-pulse" : "bg-ink-muted"
+                                )}
+                                aria-hidden="true"
+                            />
+                            <span>{metaSource === "live" ? "LIVE" : "SYNC"}</span>
+                            <RefreshCw className={cn("h-2.5 w-2.5", isRefreshing && "animate-spin")} aria-hidden="true" />
+                        </button>
+                    </div>
                     <h1 className="font-display text-[clamp(2rem,4vw,2.75rem)] font-extrabold uppercase tracking-wide text-white leading-[0.95]">
                         MLBB Meta Leaderboard
                     </h1>
@@ -201,6 +232,31 @@ export function MetaLeaderboard() {
                     </Link>
                 </div>
             </header>
+
+            {/* Honest Early-Season Low-Sample Warning */}
+            {activeRankHealth.isLowSample && (
+                <div
+                    role="status"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-md border border-role-gold/35 bg-role-gold/8 px-3.5 py-2.5 text-xs text-ink-primary"
+                >
+                    <p className="leading-relaxed">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-role-gold mr-2">
+                            Sampel Awal Season
+                        </span>
+                        Data resmi {activeRankMeta.label} masih sangat terbatas pasca reset season
+                        ({activeRankHealth.zeroOrExtremeCount > 0
+                            ? `${activeRankHealth.zeroOrExtremeCount} hero 0%/100% WR`
+                            : `rentang WR ${activeRankHealth.minWr.toFixed(0)}%–${activeRankHealth.maxWr.toFixed(0)}%`}).
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => setRankBracket(DEFAULT_META_RANK)}
+                        className="self-start sm:self-auto rounded border border-role-gold/50 bg-role-gold/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-role-gold hover:bg-role-gold hover:text-[#090a0d] transition-colors shrink-0"
+                    >
+                        Gunakan {RANK_BRACKET_META[DEFAULT_META_RANK].shortLabel}
+                    </button>
+                </div>
+            )}
 
             {/* Open Patch Highlights Ticker (Hairline dividers, zero truncation at desktop) */}
             <nav

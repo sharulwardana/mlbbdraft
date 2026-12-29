@@ -45,6 +45,7 @@ interface DraftState {
     toggleEnemyHero: (slug: string) => void;
     removeEnemyHero: (slug: string) => void;
     toggleBannedHero: (slug: string) => void;
+    hydrateDraft: (snapshot: Partial<Pick<DraftState, "selectedRole" | "partyMode" | "pickSide" | "pickSlot" | "allySlugs" | "enemySlugs" | "bannedSlugs">>) => void;
     resetDraft: () => void;
 }
 
@@ -140,6 +141,17 @@ export const useDraftStore = create<DraftState>()(
                         enemySlugs: state.enemySlugs.filter((s) => s !== slug),
                     };
                 }),
+
+            hydrateDraft: (snapshot) =>
+                set((state) => ({
+                    selectedRole: snapshot.selectedRole ?? state.selectedRole,
+                    partyMode: snapshot.partyMode ?? state.partyMode,
+                    pickSide: snapshot.pickSide ?? state.pickSide,
+                    pickSlot: snapshot.pickSlot ?? state.pickSlot,
+                    allySlugs: snapshot.allySlugs ?? state.allySlugs,
+                    enemySlugs: snapshot.enemySlugs ?? state.enemySlugs,
+                    bannedSlugs: snapshot.bannedSlugs ?? state.bannedSlugs,
+                })),
 
             resetDraft: () =>
                 set({

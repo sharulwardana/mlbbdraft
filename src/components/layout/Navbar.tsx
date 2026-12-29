@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useDraftStore } from "@/store/useDraftStore";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -14,7 +15,11 @@ import {
 } from "lucide-react";
 import { SYNC_INFO } from "@/data/heroes";
 import { cn } from "@/lib/utils";
-import { GlobalSearch } from "@/components/layout/GlobalSearch";
+
+const GlobalSearch = dynamic(
+    () => import("@/components/layout/GlobalSearch").then((m) => m.GlobalSearch),
+    { ssr: false }
+);
 
 export function BrandLogo({ className = "h-7 w-7" }: { className?: string }) {
     return (
@@ -62,6 +67,17 @@ export function Navbar() {
 
     useEffect(() => {
         void useDraftStore.persist.rehydrate();
+    }, []);
+
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                setSearchOpen((prev) => !prev);
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
     }, []);
 
     return (
@@ -119,7 +135,7 @@ export function Navbar() {
                                         {isActive && (
                                             <span
                                                 aria-hidden="true"
-                                                className="absolute inset-x-2 bottom-0 h-[2px] bg-role-gold"
+                                                className="absolute inset-x-2 bottom-0 h-0.5 bg-role-gold"
                                             />
                                         )}
                                     </Link>
@@ -159,7 +175,7 @@ export function Navbar() {
                 </div>
             </header>
 
-            <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
+            {searchOpen && <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />}
         </>
     );
 }

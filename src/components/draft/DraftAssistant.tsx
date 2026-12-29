@@ -9,8 +9,10 @@ import {
     ArrowDown,
     ArrowUpRight,
     Ban,
+    Check,
     ChevronDown,
     ChevronUp,
+    Link2,
     RotateCcw,
     Search,
     Shield,
@@ -116,22 +118,78 @@ export function DraftAssistant() {
         toggleEnemyHero,
         removeEnemyHero,
         toggleBannedHero,
+        hydrateDraft,
         resetDraft,
     } = useDraftStore();
 
     const searchParams = useSearchParams();
-    const prefillEnemy = searchParams.get("enemy");
-    const handledPrefillRef = useRef<string | null>(null);
+    const handledShareKeyRef = useRef<string | null>(null);
+    const [copiedShare, setCopiedShare] = useState(false);
     const slotOptions = SLOT_OPTIONS_BY_SIDE[pickSide];
 
     useEffect(() => {
-        if (!prefillEnemy || handledPrefillRef.current === prefillEnemy) return;
-        handledPrefillRef.current = prefillEnemy;
-        const latestEnemies = useDraftStore.getState().enemySlugs;
-        if (HERO_MAP[prefillEnemy] && !latestEnemies.includes(prefillEnemy)) {
-            toggleEnemyHero(prefillEnemy);
+        const shareKey = searchParams.toString();
+        if (!shareKey || handledShareKeyRef.current === shareKey) return;
+
+        const roleParam = searchParams.get("role");
+        const partyParam = searchParams.get("party");
+        const sideParam = searchParams.get("side");
+        const slotParam = searchParams.get("slot");
+        const enemyParam = searchParams.get("enemy");
+        const allyParam = searchParams.get("ally");
+        const banParam = searchParams.get("ban");
+
+        const hasFullShare = Boolean(
+            roleParam || partyParam || sideParam || slotParam || allyParam || banParam || enemyParam?.includes(",")
+        );
+
+        if (!hasFullShare && enemyParam) {
+            handledShareKeyRef.current = shareKey;
+            const latestEnemies = useDraftStore.getState().enemySlugs;
+            if (HERO_MAP[enemyParam] && !latestEnemies.includes(enemyParam)) {
+                toggleEnemyHero(enemyParam);
+            }
+            return;
         }
-    }, [prefillEnemy, toggleEnemyHero]);
+
+        if (!hasFullShare) return;
+        handledShareKeyRef.current = shareKey;
+
+        const parseSlugs = (raw: string | null, max: number) =>
+            raw
+                ? Array.from(
+                      new Set(
+                          raw
+                              .split(",")
+                              .map((s) => s.trim())
+                              .filter((s) => Boolean(HERO_MAP[s]))
+                      )
+                  ).slice(0, max)
+                : undefined;
+
+        const validRoles: LaneRole[] = ["gold", "exp", "mid", "jungle", "roam"];
+        const validParties: PartyMode[] = ["solo", "duo", "trio", "five"];
+        const validSides: PickSide[] = ["first", "second"];
+        const validSlots: PickSlot[] = ["early", "mid", "last"];
+
+        hydrateDraft({
+            selectedRole: validRoles.includes(roleParam as LaneRole)
+                ? (roleParam as LaneRole)
+                : undefined,
+            partyMode: validParties.includes(partyParam as PartyMode)
+                ? (partyParam as PartyMode)
+                : undefined,
+            pickSide: validSides.includes(sideParam as PickSide)
+                ? (sideParam as PickSide)
+                : undefined,
+            pickSlot: validSlots.includes(slotParam as PickSlot)
+                ? (slotParam as PickSlot)
+                : undefined,
+            enemySlugs: parseSlugs(enemyParam, 5),
+            allySlugs: parseSlugs(allyParam, 4),
+            bannedSlugs: parseSlugs(banParam, 10),
+        });
+    }, [searchParams, toggleEnemyHero, hydrateDraft]);
 
     const [pickerMode, setPickerMode] = useState<"enemy" | "ally" | "ban">("enemy");
     const [pickerSearch, setPickerSearch] = useState("");
@@ -212,6 +270,26 @@ export function DraftAssistant() {
     const handleResetDraft = () => {
         resetDraft();
         setEnemyLaneOverrides({});
+    };
+
+    const handleCopyShareLink = async () => {
+        const params = new URLSearchParams();
+        params.set("role", selectedRole);
+        params.set("party", partyMode);
+        params.set("side", pickSide);
+        params.set("slot", pickSlot);
+        if (enemySlugs.length > 0) params.set("enemy", enemySlugs.join(","));
+        if (allySlugs.length > 0) params.set("ally", allySlugs.join(","));
+        if (bannedSlugs.length > 0) params.set("ban", bannedSlugs.join(","));
+
+        const shareUrl = `${window.location.origin}/draft?${params.toString()}`;
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            setCopiedShare(true);
+            window.setTimeout(() => setCopiedShare(false), 2000);
+        } catch {
+            // Clipboard unavailable (non-secure context or blocked permission).
+        }
     };
 
     const recommendations = useMemo(
@@ -346,23 +424,42 @@ export function DraftAssistant() {
                                 Pengaturan Draft
                             </h2>
 
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                 <button
                                     type="button"
                                     onClick={loadPresetScenario}
-                                    className="rounded border border-white/10 bg-white/4 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-role-mid transition hover:bg-white/4"
+                                    className="rounded border border-white/10 bg-white/4 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-role-mid transition hover:bg-white/8"
                                 >
                                     Simulasi {SYNC_INFO.patchVersion}
                                 </button>
                                 {(enemySlugs.length > 0 || allySlugs.length > 0 || bannedSlugs.length > 0) && (
-                                    <button
-                                        type="button"
-                                        onClick={handleResetDraft}
-                                        className="inline-flex items-center gap-1 rounded border border-white/12 bg-surface-0 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-ink-secondary transition hover:border-white/25 hover:text-white"
-                                    >
-                                        <RotateCcw className="h-3 w-3" />
-                                        <span>Reset</span>
-                                    </button>
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={handleCopyShareLink}
+                                            className={cn(
+                                                "inline-flex items-center gap-1 rounded border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase transition",
+                                                copiedShare
+                                                    ? "border-positive/50 bg-positive/12 text-positive"
+                                                    : "border-white/12 bg-surface-0 text-ink-secondary hover:border-role-gold/45 hover:text-role-gold"
+                                            )}
+                                        >
+                                            {copiedShare ? (
+                                                <Check className="h-3 w-3" aria-hidden="true" />
+                                            ) : (
+                                                <Link2 className="h-3 w-3" aria-hidden="true" />
+                                            )}
+                                            <span>{copiedShare ? "Tersalin" : "Salin Link"}</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={handleResetDraft}
+                                            className="inline-flex items-center gap-1 rounded border border-white/12 bg-surface-0 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-ink-secondary transition hover:border-white/25 hover:text-white"
+                                        >
+                                            <RotateCcw className="h-3 w-3" />
+                                            <span>Reset</span>
+                                        </button>
+                                    </>
                                 )}
                             </div>
                         </div>

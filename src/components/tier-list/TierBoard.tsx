@@ -4,11 +4,12 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { LayoutGrid, Search, Table2, X } from "lucide-react";
+import { LayoutGrid, RefreshCw, Search, Table2, X } from "lucide-react";
 import {
+    DEFAULT_META_RANK,
     HEROES,
     HERO_MAP,
-    HERO_RANK_STATS,
+    RANK_BRACKET_HEALTH,
     RANK_BRACKET_META,
     RANK_BRACKET_ORDER,
     type RankBracket,
@@ -16,6 +17,7 @@ import {
     TIER_ORDER,
     computeTierFromLiveStats,
 } from "@/data/heroes";
+import { useLiveMetaStats } from "@/hooks/useLiveMetaStats";
 import { HERO_PORTRAITS } from "@/data/hero-portraits";
 import { ROLE_LIST, ROLE_META } from "@/data/emblems";
 import { LaneIcon } from "@/components/icons/LaneIcons";
@@ -148,7 +150,7 @@ export function TierBoard() {
     const searchParams = useSearchParams();
     const initialRole = searchParams.get("role") as LaneRole | null;
 
-    const [rankBracket, setRankBracket] = useState<RankBracket>("glory");
+    const [rankBracket, setRankBracket] = useState<RankBracket>(DEFAULT_META_RANK);
     const [roleFilter, setRoleFilter] = useState<LaneRole | "all">(
         initialRole && ROLE_META[initialRole] ? initialRole : "all"
     );
@@ -157,23 +159,23 @@ export function TierBoard() {
     const [search, setSearch] = useState("");
     const [viewMode, setViewMode] = useState<"matrix" | "table">("matrix");
 
+    const { rankStats, source: metaSource, isRefreshing, refresh } = useLiveMetaStats();
     const activeRankMeta = RANK_BRACKET_META[rankBracket];
+    const activeRankHealth = RANK_BRACKET_HEALTH[rankBracket];
 
     const rankedHeroes = useMemo(() => {
         return HEROES.map((hero) => {
-            if (rankBracket !== "glory") {
-                const rs = HERO_RANK_STATS[hero.slug]?.[rankBracket];
-                if (rs) {
-                    return {
-                        ...hero,
-                        stats: { ...hero.stats, ...rs },
-                        tier: computeTierFromLiveStats(rs.winRate, rs.banRate, hero.tier, rs.pickRate),
-                    };
-                }
+            const rs = rankStats[hero.slug]?.[rankBracket];
+            if (rs) {
+                return {
+                    ...hero,
+                    stats: { ...hero.stats, ...rs },
+                    tier: computeTierFromLiveStats(rs.winRate, rs.banRate, hero.tier, rs.pickRate),
+                };
             }
             return hero;
         });
-    }, [rankBracket]);
+    }, [rankBracket, rankStats]);
 
     const filteredHeroes = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -201,6 +203,30 @@ export function TierBoard() {
 
     return (
         <div className="space-y-4">
+            {activeRankHealth.isLowSample && (
+                <div
+                    role="status"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-role-gold/35 bg-role-gold/8 px-3.5 py-2.5 text-xs text-ink-primary"
+                >
+                    <p className="leading-relaxed">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-role-gold mr-2">
+                            Sampel Awal Season
+                        </span>
+                        Data resmi {activeRankMeta.label} masih sangat terbatas pasca reset season
+                        ({activeRankHealth.zeroOrExtremeCount > 0
+                            ? `${activeRankHealth.zeroOrExtremeCount} hero 0%/100% WR`
+                            : `rentang WR ${activeRankHealth.minWr.toFixed(0)}%–${activeRankHealth.maxWr.toFixed(0)}%`}).
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => setRankBracket(DEFAULT_META_RANK)}
+                        className="self-start sm:self-auto rounded border border-role-gold/50 bg-role-gold/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-role-gold hover:bg-role-gold hover:text-[#090a0d] transition-colors shrink-0"
+                    >
+                        Gunakan {RANK_BRACKET_META[DEFAULT_META_RANK].shortLabel}
+                    </button>
+                </div>
+            )}
+
             {/* Control Bar */}
             <div className="surface-panel space-y-2.5 rounded-lg p-2.5">
                 <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
@@ -284,6 +310,33 @@ export function TierBoard() {
                                 label: RANK_BRACKET_META[b].shortLabel,
                             }))}
                         />
+
+                        <button
+                            type="button"
+                            onClick={() => void refresh()}
+                            disabled={isRefreshing}
+                            title={
+                                metaSource === "live"
+                                    ? "Statistik live dari API Moonton (auto-refresh 5 mnt). Klik untuk segarkan."
+                                    : "Memakai snapshot lokal (klik untuk mencoba sinkronisasi live)."
+                            }
+                            className={cn(
+                                "inline-flex h-9 items-center gap-1 rounded-md border px-2 font-mono text-[10px] font-bold uppercase transition-colors shrink-0 disabled:opacity-60",
+                                metaSource === "live"
+                                    ? "border-positive/40 bg-positive/10 text-positive hover:bg-positive/20"
+                                    : "border-white/10 bg-surface-0 text-ink-secondary hover:text-white"
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    "h-1.5 w-1.5 rounded-full",
+                                    metaSource === "live" ? "bg-positive motion-safe:animate-pulse" : "bg-ink-muted"
+                                )}
+                                aria-hidden="true"
+                            />
+                            <span>{metaSource === "live" ? "LIVE" : "SYNC"}</span>
+                            <RefreshCw className={cn("h-2.5 w-2.5", isRefreshing && "animate-spin")} aria-hidden="true" />
+                        </button>
 
                         <button
                             type="button"

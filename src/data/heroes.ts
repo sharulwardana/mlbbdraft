@@ -1844,6 +1844,94 @@ const OFFICIAL_BY_SLUG = new Map(
     (OFFICIAL_SYNC.heroes ?? []).map((h) => [h.slug, h])
 );
 
+export type RankBracket = "epic" | "legend" | "mythic" | "honor" | "glory";
+
+export interface HeroRankStats {
+    winRate: number;
+    pickRate: number;
+    banRate: number;
+}
+
+export interface RankBracketHealth {
+    total: number;
+    zeroOrExtremeCount: number;
+    outlierCount: number;
+    minWr: number;
+    maxWr: number;
+    isLowSample: boolean;
+}
+
+export const RANK_BRACKET_ORDER: RankBracket[] = [
+    "epic",
+    "legend",
+    "mythic",
+    "honor",
+    "glory",
+];
+
+type SyncHeroWithRanks = {
+    slug: string;
+    stats?: HeroRankStats;
+    statsMythic?: HeroRankStats;
+    statsByRank?: Partial<Record<RankBracket, HeroRankStats>>;
+};
+
+export const HERO_RANK_STATS: Record<
+    string,
+    Partial<Record<RankBracket, HeroRankStats>>
+> = Object.fromEntries(
+    ((OFFICIAL_SYNC.heroes ?? []) as SyncHeroWithRanks[]).map((h) => [
+        h.slug,
+        {
+            ...(h.statsByRank ?? {}),
+            ...(h.statsMythic && !h.statsByRank?.mythic ? { mythic: h.statsMythic } : {}),
+            ...(h.stats && !h.statsByRank?.glory ? { glory: h.stats } : {}),
+        },
+    ])
+);
+
+function evaluateBracketHealth(bracket: RankBracket): RankBracketHealth {
+    const samples = Object.values(HERO_RANK_STATS)
+        .map((m) => m[bracket])
+        .filter((x): x is HeroRankStats => Boolean(x));
+    if (samples.length === 0) {
+        return { total: 0, zeroOrExtremeCount: 0, outlierCount: 0, minWr: 0, maxWr: 0, isLowSample: true };
+    }
+    let zeroOrExtremeCount = 0;
+    let outlierCount = 0;
+    let minWr = Infinity;
+    let maxWr = -Infinity;
+    for (const st of samples) {
+        if (st.winRate === 0 || st.winRate === 100) zeroOrExtremeCount++;
+        if (st.winRate < 30 || st.winRate > 70) outlierCount++;
+        if (st.winRate < minWr) minWr = st.winRate;
+        if (st.winRate > maxWr) maxWr = st.winRate;
+    }
+    return {
+        total: samples.length,
+        zeroOrExtremeCount,
+        outlierCount,
+        minWr,
+        maxWr,
+        isLowSample: zeroOrExtremeCount >= 5 || outlierCount >= 5,
+    };
+}
+
+export const RANK_BRACKET_HEALTH: Record<RankBracket, RankBracketHealth> = {
+    epic: evaluateBracketHealth("epic"),
+    legend: evaluateBracketHealth("legend"),
+    mythic: evaluateBracketHealth("mythic"),
+    honor: evaluateBracketHealth("honor"),
+    glory: evaluateBracketHealth("glory"),
+};
+
+// Automatically pick the highest rank bracket with healthy sample size
+// (falls back from Glory+ to Mythic right after season reset, promotes back automatically later).
+export const DEFAULT_META_RANK: RankBracket =
+    (["glory", "honor", "mythic", "legend", "epic"] as RankBracket[]).find(
+        (rk) => !RANK_BRACKET_HEALTH[rk].isLowSample
+    ) ?? "mythic";
+
 const SLUG_ALIASES: Record<string, string> = {
     "popol-and-kupa": "popol-kupa",
 };
@@ -1925,23 +2013,39 @@ function mergeOfficialData(hero: Hero): Hero {
 
     const mergedSkills = applyPatch2223SkillFixes(canonicalSlug, rawMergedSkills);
 
-    const baseStats = official.stats
+    const rawDefaultStats =
+        HERO_RANK_STATS[canonicalSlug]?.[DEFAULT_META_RANK] ??
+        official.statsMythic ??
+        official.stats;
+
+    const baseStats = rawDefaultStats
         ? {
-            winRate: official.stats.winRate,
-            pickRate: official.stats.pickRate,
-            banRate: official.stats.banRate,
+            winRate: rawDefaultStats.winRate,
+            pickRate: rawDefaultStats.pickRate,
+            banRate: rawDefaultStats.banRate,
         }
         : hero.stats;
 
-    const liveTier = official.stats
+    const liveTier = rawDefaultStats
         ? computeTierFromLiveStats(baseStats.winRate, baseStats.banRate, hero.tier, baseStats.pickRate)
         : hero.tier;
+
+    const activeRankLabel =
+        DEFAULT_META_RANK === "glory"
+            ? "Mythical Glory+"
+            : DEFAULT_META_RANK === "honor"
+                ? "Mythical Honor"
+                : DEFAULT_META_RANK === "mythic"
+                    ? "Mythic"
+                    : DEFAULT_META_RANK === "legend"
+                        ? "Legend"
+                        : "Epic";
 
     const mustBanReason =
         baseStats.banRate >= 25 || liveTier === "S+"
             ? hero.stats.mustBanReason ??
             patchMeta?.summary ??
-            `Tekanan ban ${baseStats.banRate.toFixed(1)}% (WR ${baseStats.winRate.toFixed(1)}%) di Mythical Glory+ Patch ${OFFICIAL_SYNC.patchVersion ?? "2.2.38"}.`
+            `Tekanan ban ${baseStats.banRate.toFixed(1)}% (WR ${baseStats.winRate.toFixed(1)}%) di ${activeRankLabel} Patch ${OFFICIAL_SYNC.patchVersion ?? "2.2.38"}.`
             : undefined;
 
     return {
@@ -2018,22 +2122,6 @@ export const HERO_MYTHIC_STATS: Record<
         .map((h) => [h.slug, h.statsMythic!])
 );
 
-export type RankBracket = "epic" | "legend" | "mythic" | "honor" | "glory";
-
-export interface HeroRankStats {
-    winRate: number;
-    pickRate: number;
-    banRate: number;
-}
-
-export const RANK_BRACKET_ORDER: RankBracket[] = [
-    "epic",
-    "legend",
-    "mythic",
-    "honor",
-    "glory",
-];
-
 export const RANK_BRACKET_META: Record<
     RankBracket,
     {
@@ -2092,27 +2180,6 @@ export const RANK_BRACKET_META: Record<
         skillNote: "Penyesuaian skill khusus Honor (Patch 2.2.38): CD Skill 2 Ixia 11-9 dtk -> 9-7 dtk, dengan prioritas ban ekstrem pada hero makro & mobilitas tinggi.",
     },
 };
-
-type SyncHeroWithRanks = {
-    slug: string;
-    stats?: HeroRankStats;
-    statsMythic?: HeroRankStats;
-    statsByRank?: Partial<Record<RankBracket, HeroRankStats>>;
-};
-
-export const HERO_RANK_STATS: Record<
-    string,
-    Partial<Record<RankBracket, HeroRankStats>>
-> = Object.fromEntries(
-    ((OFFICIAL_SYNC.heroes ?? []) as SyncHeroWithRanks[]).map((h) => [
-        h.slug,
-        {
-            ...(h.statsByRank ?? {}),
-            ...(h.statsMythic && !h.statsByRank?.mythic ? { mythic: h.statsMythic } : {}),
-            ...(h.stats && !h.statsByRank?.glory ? { glory: h.stats } : {}),
-        },
-    ])
-);
 
 export const SYNC_INFO = {
     patchVersion: OFFICIAL_SYNC.patchVersion ?? "2.2.38",

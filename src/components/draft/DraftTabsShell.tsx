@@ -57,7 +57,7 @@ export function DraftTabsShell() {
                         {activeTab === "counter" && (
                             <span
                                 aria-hidden="true"
-                                className="absolute inset-x-0 bottom-0 h-[2px] bg-role-gold"
+                                className="absolute inset-x-0 bottom-0 h-0.5 bg-role-gold"
                             />
                         )}
                     </button>
@@ -79,7 +79,7 @@ export function DraftTabsShell() {
                         {activeTab === "ban" && (
                             <span
                                 aria-hidden="true"
-                                className="absolute inset-x-0 bottom-0 h-[2px] bg-enemy"
+                                className="absolute inset-x-0 bottom-0 h-0.5 bg-enemy"
                             />
                         )}
                     </button>
