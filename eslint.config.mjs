@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // External agent runtime hooks (not application source):
+    ".github/modernize/**",
   ]),
 ]);
 

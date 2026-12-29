@@ -207,7 +207,7 @@ async function HeroDetailContent({
 
                 {/* Patch Summary Bar */}
                 {hero.patchSummary && (
-                    <div className="relative border-t border-white/8 bg-role-gold/[0.07] px-4 sm:px-6 py-2.5 text-xs text-ink-primary flex flex-wrap items-center gap-2">
+                    <div className="relative border-t border-white/8 bg-role-gold/7 px-4 sm:px-6 py-2.5 text-xs text-ink-primary flex flex-wrap items-center gap-2">
                         <PatchBadge status={hero.patchStatus} />
                         <span className="font-mono text-[10px] font-bold uppercase text-role-gold">
                             Patch {SYNC_INFO.patchVersion}:
@@ -218,7 +218,7 @@ async function HeroDetailContent({
 
                 {/* Priority Ban Note */}
                 {hero.stats.mustBanReason && (
-                    <div className="relative border-t border-white/8 bg-enemy/[0.07] px-4 sm:px-6 py-2.5 text-xs text-rose-100 leading-relaxed">
+                    <div className="relative border-t border-white/8 bg-enemy/7 px-4 sm:px-6 py-2.5 text-xs text-rose-100 leading-relaxed">
                         <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-enemy mr-2">
                             Prioritas Ban
                         </span>

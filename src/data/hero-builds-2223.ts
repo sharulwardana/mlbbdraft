@@ -1994,8 +1994,8 @@ export const HERO_ARCHETYPE_OVERRIDES: Record<string, HeroArchetypeConfig> = {
         build: {
             label: "True Damage Bruiser",
             description: "War Axe + Queen's Wings memaksimalkan True Damage Beta dan sustain duel panjang di objektif.",
-            itemSlugs: ["tough-boots", "war-axe", "hunter-strike", "queens-wings", "bruteforce-breastplate", "oracle"],
-            situationalSlugs: ["immortality", "sea-halberd", "valkyries-shield"],
+            itemSlugs: ["tough-boots", "war-axe", "queens-wings", "bruteforce-breastplate", "oracle", "immortality"],
+            situationalSlugs: ["hunter-strike", "sea-halberd", "valkyries-shield"],
         },
         emblem: {
             mainEmblem: "Custom Fighter Emblem",
@@ -2298,12 +2298,12 @@ export const HERO_ARCHETYPE_OVERRIDES: Record<string, HeroArchetypeConfig> = {
         build: {
             label: "Anti-CC Utility Support",
             description: "CDR maksimal + Flask of the Oasis mempertebal Shield Time Journey dan mempercepat spam bom semak.",
-            itemSlugs: ["magic-shoes", "enchanted-talisman", "flask-of-the-oasis", "fleeting-time", "glowing-wand", "immortality"],
+            itemSlugs: ["tough-boots", "enchanted-talisman", "flask-of-the-oasis", "fleeting-time", "glowing-wand", "immortality"],
             situationalSlugs: ["dominance-ice", "valkyries-shield", "winter-crown"],
         },
         emblem: {
             mainEmblem: "Custom Support Emblem",
-            talents: ["Inspire", "Pull Yourself Together", "Focusing Mark"],
+            talents: ["Agility", "Pull Yourself Together", "Focusing Mark"],
             battleSpells: ["Flicker", "Purify", "Revitalize"],
             note: "Hard counter alami untuk Atlas, Tigreal, dan Setter AoE—simpan Time Journey tepat saat inisiasi musuh mendarat.",
         },

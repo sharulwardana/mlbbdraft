@@ -18,18 +18,18 @@ async function run() {
         const text = await res.text();
         assert.equal(res.status, 200, `${route} expected 200, got ${res.status}`);
         assert.ok(!text.includes("__next_error__"), `${route} rendered __next_error__`);
-        const plain = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ");
+        const plain = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
         if (route === "/heroes/harith") {
             assert.ok(plain.includes("SAMPEL MENTAH"), "/heroes/harith missing honest synergy note");
             assert.ok(plain.includes("Resep Komponen"), "/heroes/harith missing ItemRecipeTree section");
         }
         if (route === "/heroes/alpha") {
-            assert.ok(plain.includes("melebihi batas 40%"), "/heroes/alpha missing 40% CDR overflow warning");
-            assert.ok(plain.includes("+40% (+10% over)"), "/heroes/alpha missing +40% (+10% over) CDR pill");
+            assert.ok(!plain.includes("melebihi batas"), "/heroes/alpha should no longer overflow CDR cap");
+            assert.ok(plain.includes("CDR +40%"), "/heroes/alpha missing CDR +40% pill");
         }
         if (route === "/heroes/diggie") {
-            assert.ok(plain.includes("melebihi batas 45%"), "/heroes/diggie missing 45% CDR overflow warning");
-            assert.ok(plain.includes("+45% (+5% over)"), "/heroes/diggie missing +45% (+5% over) CDR pill");
+            assert.ok(!plain.includes("melebihi batas"), "/heroes/diggie should no longer overflow CDR cap");
+            assert.ok(plain.includes("CDR +40%"), "/heroes/diggie missing CDR +40% pill");
         }
         console.log(`PASS  GET ${route} (200)`);
     }

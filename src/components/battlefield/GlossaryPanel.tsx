@@ -27,13 +27,13 @@ const CC_TIER_ORDER: CcTier[] = [
 ];
 
 const CC_TIER_STYLE: Record<CcTier, string> = {
-    unpurifiable: "border-white/10 bg-white/[0.04] text-rose-300",
-    high: "border-white/10 bg-white/[0.04] text-amber-300",
-    basic: "border-white/10 bg-white/[0.04] text-sky-300",
+    unpurifiable: "border-white/10 bg-white/4 text-rose-300",
+    high: "border-white/10 bg-white/4 text-amber-300",
+    basic: "border-white/10 bg-white/4 text-sky-300",
     low: "border-white/15 bg-white/8 text-[#c7d0e0]",
-    displacement: "border-white/10 bg-white/[0.04] text-purple-300",
-    movement: "border-white/10 bg-white/[0.04] text-cyan-300",
-    buff: "border-white/10 bg-white/[0.04] text-emerald-300",
+    displacement: "border-white/10 bg-white/4 text-purple-300",
+    movement: "border-white/10 bg-white/4 text-cyan-300",
+    buff: "border-white/10 bg-white/4 text-emerald-300",
 };
 
 const CATEGORY_BADGE: Record<GlossaryCategory, string> = {

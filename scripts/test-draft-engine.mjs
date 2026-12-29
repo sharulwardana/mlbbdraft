@@ -365,4 +365,24 @@ check("All 54 item recipes & 35 components satisfy exact gold invariant and have
     }
 });
 
+check("All 134 hero default builds respect item CDR cap (<=40%, or <=45% with Enchanted Talisman)", () => {
+    for (const hero of HEROES) {
+        for (const build of hero.builds) {
+            const hasTalisman = build.itemSlugs.includes("enchanted-talisman");
+            const cap = hasTalisman ? 45 : 40;
+            const totalCdr = build.itemSlugs.reduce(
+                (acc, slug) => acc + (ITEM_MAP[slug]?.statTotals?.cdr ?? 0),
+                0
+            );
+            assert.ok(
+                totalCdr <= cap,
+                `${hero.slug} (${build.label}) overflows CDR cap: ${totalCdr}% > ${cap}%`
+            );
+        }
+    }
+    assert.equal(getHero("alpha").builds[0].itemSlugs.includes("immortality"), true);
+    assert.equal(getHero("diggie").builds[0].itemSlugs[0], "tough-boots");
+    assert.equal(getHero("diggie").emblem.talents[0], "Agility");
+});
+
 console.log(`\nALL ${passed} DRAFT & CACHE ASSERTIONS PASSED (${HEROES.length} heroes checked).`);

@@ -126,7 +126,7 @@ export const MATCH_TIMELINE: MatchMilestone[] = [
         detail:
             "Turtle pertama muncul di sungai, Jungler tidak lagi menerima damage tambahan di Area Jungle lawan, dan Scavenger Crab ditingkatkan.",
         focusIds: ["turtle-pit", "exp-lane"],
-        accent: "text-ink-primary border-white/12 bg-white/[0.04]",
+        accent: "text-ink-primary border-white/12 bg-white/4",
         major: true,
     },
     {
@@ -137,7 +137,7 @@ export const MATCH_TIMELINE: MatchMilestone[] = [
         detail:
             "Energy Shield Outer Turret menghilang, hadiah bonus Siege Minion (10 gelombang pertama) dihapus, dan pengurangan hadiah Minion bagi Jungler dihapus.",
         focusIds: ["honor-outer-top", "gold-lane"],
-        accent: "text-ink-primary border-white/12 bg-white/[0.04]",
+        accent: "text-ink-primary border-white/12 bg-white/4",
         major: true,
     },
     {
@@ -148,7 +148,7 @@ export const MATCH_TIMELINE: MatchMilestone[] = [
         detail:
             "Lord pertama muncul menggantikan Turtle, Skill Defense Inner Turret berakhir, dan Hero Roamer mulai membagikan hadiah Minion/Creep.",
         focusIds: ["lord-pit", "honor-inner-mid"],
-        accent: "text-ink-primary border-white/12 bg-white/[0.04]",
+        accent: "text-ink-primary border-white/12 bg-white/4",
         major: true,
     },
     {
@@ -159,7 +159,7 @@ export const MATCH_TIMELINE: MatchMilestone[] = [
         detail:
             "Skill Defense Base Turret (Holy Defense) berakhir dan Movement Speed seluruh Minion meningkat 30 (hingga 120) setiap menit.",
         focusIds: ["lord-pit", "honor-base-turret"],
-        accent: "text-ink-primary border-white/12 bg-white/[0.04]",
+        accent: "text-ink-primary border-white/12 bg-white/4",
         major: true,
     },
     {
@@ -170,7 +170,7 @@ export const MATCH_TIMELINE: MatchMilestone[] = [
         detail:
             "Lord berevolusi dengan Damage Reduction dan Lord's Aura, waktu hidup kembali meningkat drastis, serta peningkatan Movement Speed yang besar saat keluar Base.",
         focusIds: ["lord-pit", "honor-fountain"],
-        accent: "text-ink-primary border-white/12 bg-white/[0.04]",
+        accent: "text-ink-primary border-white/12 bg-white/4",
         major: true,
     },
 ];

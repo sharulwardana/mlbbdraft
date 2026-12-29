@@ -87,7 +87,7 @@ function CounterColumn({
             <div className={`px-3.5 py-2 font-mono text-[10px] font-bold uppercase tracking-wider ${headerCls}`}>
                 {title}
             </div>
-            <div className="divide-y divide-white/[0.06]">
+            <div className="divide-y divide-white/6">
                 {groups.map((group) => (
                     <div
                         key={group.heroes.map((h) => h.slug).join("-")}

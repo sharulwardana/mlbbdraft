@@ -137,7 +137,7 @@ export function SkillCard({
             </div>
 
             {/* Skill Rows */}
-            <div className="divide-y divide-white/[0.06]">
+            <div className="divide-y divide-white/6">
                 {visibleSkills.map((skill, idx) => {
                     const style = SLOT_STYLE[skill.slot] ?? SLOT_STYLE.Combo;
                     return (

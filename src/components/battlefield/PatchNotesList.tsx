@@ -12,17 +12,17 @@ const CATEGORY_STYLE: Record<
     battlefield: {
         label: "Battlefield",
         rail: "border-l-role-mid",
-        badge: "border-white/10 bg-white/[0.04] text-role-mid",
+        badge: "border-white/10 bg-white/4 text-role-mid",
     },
     "hero-buff": {
         label: "Revamp & Buff",
         rail: "border-l-emerald-400",
-        badge: "border-white/10 bg-white/[0.04] text-emerald-300",
+        badge: "border-white/10 bg-white/4 text-emerald-300",
     },
     "hero-nerf": {
         label: "Nerf & Balance",
         rail: "border-l-rose-400",
-        badge: "border-white/10 bg-white/[0.04] text-rose-300",
+        badge: "border-white/10 bg-white/4 text-rose-300",
     },
     item: {
         label: "Item Equipment",
@@ -32,7 +32,7 @@ const CATEGORY_STYLE: Record<
     emblem: {
         label: "Emblem & Spell",
         rail: "border-l-role-jungle",
-        badge: "border-white/10 bg-white/[0.04] text-role-jungle",
+        badge: "border-white/10 bg-white/4 text-role-jungle",
     },
 };
 

@@ -161,7 +161,7 @@ export function EmblemReference() {
                                             {spell.name}
                                         </h3>
                                         {spell.patchNote && (
-                                            <span className="rounded bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
+                                            <span className="rounded bg-white/4 px-1.5 py-0.5 font-mono text-[9px] font-bold text-emerald-300">
                                                 {spell.patchNote}
                                             </span>
                                         )}
